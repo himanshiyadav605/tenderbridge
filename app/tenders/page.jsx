@@ -104,7 +104,10 @@ export default async function TendersPage({ searchParams }) {
       await connectDB();
       userProfile = await MsmeProfile.findOne({ userId: auth.user.id }).lean();
     } catch (err) {
-      console.error("Failed to load user profile on tenders catalogue:", err.message);
+      console.error(
+        "Failed to load user profile on tenders catalogue:",
+        err instanceof Error ? err.name : "UnknownError"
+      );
     }
   }
 
@@ -133,7 +136,9 @@ export default async function TendersPage({ searchParams }) {
           className="mb-6 flex flex-col justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center"
         >
           <p>
-            Live GeM tenders are temporarily unavailable. Showing the available sample tenders.
+            {cataloguePage.dataUnavailableReason === "mapping"
+              ? "Live GeM records could not be processed. Showing the available sample tenders."
+              : "Live GeM records could not be loaded from MongoDB. Showing the available sample tenders."}
           </p>
           <Link
             href="/tenders"
@@ -143,6 +148,14 @@ export default async function TendersPage({ searchParams }) {
             Retry
           </Link>
         </div>
+      ) : null}
+      {!cataloguePage.dataUnavailable && cataloguePage.liveGemCount === 0 ? (
+        <p
+          role="status"
+          className="mb-6 rounded-lg border border-brand-border bg-brand-background p-4 text-sm text-brand-navy"
+        >
+          No live GeM tender records are currently stored. Showing the available sample and CPPP records.
+        </p>
       ) : null}
 
       {/* Authenticated State Banners */}

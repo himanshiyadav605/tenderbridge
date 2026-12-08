@@ -2,7 +2,7 @@
 
 ### Tender discovery and preliminary MSME matching
 
-TenderBridge is an academic web application for browsing tender records and comparing supported eligibility criteria with a saved MSME company profile. It is not a live procurement aggregator or an official government service.
+TenderBridge is an academic web application for browsing tender records and comparing supported eligibility criteria with a saved MSME company profile. It is not a real-time procurement aggregator or an official government service.
 
 ## Implemented features
 
@@ -13,7 +13,7 @@ TenderBridge is an academic web application for browsing tender records and comp
 - View an account dashboard and profile completion information.
 - See preliminary matching results and criterion explanations where a tender has supported structured criteria.
 
-The application currently does not provide tender search or filters, saved tenders, an administrative tender-management interface, or live procurement-portal synchronization.
+The application currently does not provide tender search or filters, saved tenders, or an administrative tender-management interface.
 
 ## Routes
 
@@ -62,7 +62,7 @@ Create a Resend account, verify a sending domain, and create an API key with per
 
 ## Tender data and matching
 
-The tender catalogue is a local dataset in `data/tenders.js`; it is not synchronized with procurement portals.
+The tender catalogue combines the local dataset in `data/tenders.js` with optional GeM records periodically imported into MongoDB by the scheduled ingestion job. If the database cannot be reached, the catalogue falls back to local records and displays an availability notice.
 
 - `tnd-001` through `tnd-006` are fictional sample records for academic demonstration. They are labeled as demo data and do not represent real procurement notices.
 - `tnd-007` is structured from a DRDO tender notice published through CPPP. Its eligibility summary is synthesized from the notice, and the original notice remains authoritative. This record is not a live feed; its current data entry does not provide a source URL or downloadable notice document.

@@ -9,6 +9,7 @@ import { DEMO_TENDERS } from "../data/tenders.js";
 import { syncGemTenders } from "../lib/gem-ingestion.js";
 import {
   encodeGemInternalId,
+  getCatalogueTenderPage,
   getCatalogueTenderById,
   mapGemTender,
 } from "../lib/tender-data.js";
@@ -39,12 +40,24 @@ async function runTestSuite() {
       console.log(`[PASS] ${name}`);
     } catch (error) {
       failed++;
-      console.error(`[FAIL] ${name}: ${error.message}`);
+      console.error(
+        `[FAIL] ${name}: ${error instanceof Error ? error.name : "UnknownError"}`
+      );
       throw error;
     }
   };
 
   try {
+    await test("GeM identity has a unique compound index", () => {
+      const hasUniqueGeMIdentityIndex = Tender.schema.indexes().some(
+        ([keys, options]) =>
+          keys.source === 1 &&
+          keys.officialTenderId === 1 &&
+          options.unique === true
+      );
+      assert.equal(hasUniqueGeMIdentityIndex, true);
+    });
+
     await test("Insert synthetic GeM tender", async () => {
       await connectDB();
       await Tender.deleteOne({ source: "GEM", officialTenderId });
@@ -77,8 +90,10 @@ async function runTestSuite() {
         }),
       });
 
+      assert.equal(summary.normalized, 1);
+      assert.equal(summary.persisted, 1);
       assert.equal(summary.inserted, 1);
-      assert.equal(summary.updated, 0);
+      assert.equal(summary.matched, 0);
       assert.equal(summary.failed, 0);
     });
 
@@ -107,6 +122,13 @@ async function runTestSuite() {
       assert.ok(record);
       assert.equal(record.officialTenderId, officialTenderId);
       assert.equal(record.id, internalId);
+    });
+
+    await test("Retrieve persisted GeM records through the tender catalogue loader", async () => {
+      const cataloguePage = await getCatalogueTenderPage(1);
+      assert.equal(cataloguePage.dataUnavailable, false);
+      assert.ok(cataloguePage.liveGemCount >= 1);
+      assert.ok(cataloguePage.tenders.some((record) => record.source === "GEM"));
     });
 
     await test("Update the same tender without replacing firstSeenAt", async () => {
@@ -143,7 +165,9 @@ async function runTestSuite() {
         }),
       });
 
-      assert.equal(summary.updated, 1);
+      assert.equal(summary.normalized, 1);
+      assert.equal(summary.persisted, 1);
+      assert.equal(summary.matched, 1);
       assert.equal(summary.inserted, 0);
       assert.equal(summary.failed, 0);
 
@@ -159,6 +183,10 @@ async function runTestSuite() {
       assert.equal(updated.documentUrl, "https://bidplus.gem.gov.in/showradocumentPdf/10215316");
       assert.equal(updated.firstSeenAt.getTime(), beforeUpdate.firstSeenAt.getTime());
       assert.equal(updated.firstSeenAt.getTime(), firstSeenAt.getTime());
+      assert.equal(
+        await Tender.countDocuments({ source: "GEM", officialTenderId }),
+        1
+      );
     });
 
     await test("Record persists after disconnecting and reopening", async () => {
@@ -192,7 +220,9 @@ async function runTestSuite() {
       console.log(`[Cleanup] Synthetic GeM record deleted: ${deleted}`);
     } catch (error) {
       failed++;
-      console.error(`[Cleanup] Failed to delete synthetic GeM record: ${error.message}`);
+      console.error(
+        `[Cleanup] Failed to delete synthetic GeM record: ${error instanceof Error ? error.name : "UnknownError"}`
+      );
     } finally {
       await mongoose.disconnect();
     }
@@ -205,6 +235,6 @@ async function runTestSuite() {
 }
 
 runTestSuite().catch((error) => {
-  console.error(`[Fatal] ${error.message}`);
+  console.error(`[Fatal] ${error instanceof Error ? error.name : "UnknownError"}`);
   process.exitCode = 1;
 });
