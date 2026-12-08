@@ -33,10 +33,6 @@ export default function AboutPage() {
           <li>Assist small businesses in tracking and bookmarking relevant opportunities.</li>
         </ul>
 
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-          <strong>Academic Project Disclaimer:</strong> TenderBridge is not an official government procurement portal and does not guarantee contract awards or actual legal tender eligibility. All matching assessments are advisory and preliminary.
-        </div>
-
         <div className="pt-4">
           <Link
             href="/"
