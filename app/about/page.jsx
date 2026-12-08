@@ -9,7 +9,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-12">
       <div className="mb-8 border-b border-gray-100 pb-6">
-        <p className="text-sm font-semibold uppercase tracking-widest text-green-800">
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-navy">
           About The Platform
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -36,7 +36,7 @@ export default function AboutPage() {
         <div className="pt-4">
           <Link
             href="/"
-            className="rounded-md bg-green-800 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-900"
+            className="rounded-md bg-brand-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-navy-hover"
           >
             Back to Home
           </Link>

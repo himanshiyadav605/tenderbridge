@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import connectDB, { getMongoDatabaseName, resolveMongoUri } from "../lib/db.js";
+import { hashPassword } from "../lib/password.js";
+import { SESSION_COOKIE } from "../lib/session.js";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const integrationModeKey = "TENDERBRIDGE_INTEGRATION_TEST";
@@ -123,13 +125,41 @@ export function createIntegrationRunId() {
   return randomUUID();
 }
 
-export async function captureCreatedUserId(UserModel, email) {
+export async function createTestUser(
+  UserModel,
+  baseUrl,
+  { name, email, password }
+) {
   await connectDB();
-  const user = await UserModel.findOne({ email }).select("_id").lean();
-  if (!user) {
-    throw new Error("The newly registered test user was not found in TEST_MONGODB_URI.");
+  const passwordHash = await hashPassword(password);
+  const user = await UserModel.create({
+    name,
+    email,
+    passwordHash,
+    role: "msme",
+  });
+
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!response.ok) {
+      throw new Error("The verified test fixture could not sign in.");
+    }
+
+    const setCookie = response.headers.get("set-cookie");
+    const match = setCookie?.match(new RegExp(`${SESSION_COOKIE}=[^;]+`));
+    if (!match) {
+      throw new Error("The verified test fixture did not receive a session cookie.");
+    }
+
+    return { userId: String(user._id), sessionCookie: match[0] };
+  } catch (error) {
+    await UserModel.deleteOne({ _id: user._id });
+    throw error;
   }
-  return String(user._id);
 }
 
 export async function cleanupCreatedUser(UserModel, ProfileModel, userId, email) {
@@ -150,7 +180,7 @@ export async function cleanupCreatedUser(UserModel, ProfileModel, userId, email)
   };
 }
 
-export async function startIntegrationTestServer() {
+export async function startIntegrationTestServer({ production = false } = {}) {
   const testMongoUri = configureIntegrationTestDatabase();
   const nextCli = path.join(projectRoot, "node_modules", "next", "dist", "bin", "next");
   if (!fs.existsSync(nextCli)) {
@@ -161,16 +191,23 @@ export async function startIntegrationTestServer() {
   const baseUrl = `http://127.0.0.1:${port}`;
   const serverProcess = spawn(
     process.execPath,
-    [nextCli, "dev", "--hostname", "127.0.0.1", "--port", String(port)],
+    [
+      nextCli,
+      production ? "start" : "dev",
+      "--hostname",
+      "127.0.0.1",
+      "--port",
+      String(port),
+    ],
     {
       cwd: projectRoot,
       env: {
         ...process.env,
-        NODE_ENV: "development",
+        NODE_ENV: production ? "production" : "development",
         TEST_MONGODB_URI: testMongoUri,
         [integrationModeKey]: "1",
       },
-      stdio: "ignore",
+      stdio: production ? "inherit" : "ignore",
       windowsHide: true,
     }
   );

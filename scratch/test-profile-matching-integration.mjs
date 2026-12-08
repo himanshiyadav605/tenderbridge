@@ -4,7 +4,7 @@
  * ============================================================================
  *
  * This test suite validates the complete end-to-end flow:
- *  1. Register a synthetic test user via POST /api/auth/register.
+ *  1. Create a verified synthetic test user and sign in through the login API.
  *  2. Capture the HTTP session cookie (tb_session).
  *  3. Create an MSME company profile via POST /api/profile.
  *  4. Retrieve the persisted profile via GET /api/profile.
@@ -20,7 +20,7 @@
  * Rules:
  *  - Uses Node.js native fetch() and existing project dependencies.
  *  - No mocked data; starts a local Next.js server and uses TEST_MONGODB_URI.
- *  - Does not mark data as verified or directly edit verification statuses in MongoDB.
+ *  - Uses a verified account fixture but does not change profile verification statuses.
  *  - Verifies account ownership before cleanup.
  *  - Never logs passwords, session tokens, or sensitive credentials.
  */
@@ -33,8 +33,8 @@ import { DEMO_TENDERS } from "../data/tenders.js";
 import { adaptProfileForMatching } from "../lib/profile-to-matching.js";
 import { evaluateTenderMatch } from "../lib/tender-matching.js";
 import {
-  captureCreatedUserId,
   cleanupCreatedUser,
+  createTestUser,
   createIntegrationRunId,
   startIntegrationTestServer,
 } from "./integration-test-setup.mjs";
@@ -48,13 +48,6 @@ function assert(condition, message, details = "") {
     const errorMsg = `Assertion Failed: ${message}${details ? ` (${details})` : ""}`;
     throw new Error(errorMsg);
   }
-}
-
-function extractSessionCookie(response) {
-  const setCookie = response.headers.get("set-cookie");
-  if (!setCookie) return null;
-  const match = setCookie.match(/tb_session=[^;]+/);
-  return match ? match[0] : null;
 }
 
 async function runTestSuite() {
@@ -139,29 +132,19 @@ async function runTestSuite() {
     }
 
     // -------------------------------------------------------------------------
-    // STEP 1 & 2: Register Synthetic User & Capture Session Cookie
+    // STEP 1 & 2: Create a Verified Fixture & Capture Session Cookie
     // -------------------------------------------------------------------------
     totalTests++;
-    console.log("\n--- STEP 1 & 2: Register Synthetic User & Capture Cookie ---");
-    console.log(`Registering user: ${testUserEmail}`);
-    const regRes = await fetch(`${BASE_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "Test Matching User",
-        email: testUserEmail,
-        password: defaultPassword,
-      }),
+    console.log("\n--- STEP 1 & 2: Create Verified Fixture & Capture Cookie ---");
+    const userFixture = await createTestUser(User, BASE_URL, {
+      name: "Test Matching User",
+      email: testUserEmail,
+      password: defaultPassword,
     });
-
-    const regBody = await regRes.json();
-    assert(regRes.status === 201, "Registration HTTP status must be 201", `got ${regRes.status}`);
-    assert(regBody.ok === true, "Registration response must be { ok: true }");
-
-    createdUserId = await captureCreatedUserId(User, testUserEmail);
-    sessionCookie = extractSessionCookie(regRes);
+    createdUserId = userFixture.userId;
+    sessionCookie = userFixture.sessionCookie;
     assert(Boolean(sessionCookie), "Session cookie (tb_session) must be present in response headers");
-    console.log("  [+] Registration succeeded (HTTP 201) and session cookie captured.");
+    console.log("  [+] Verified test fixture signed in and session cookie captured.");
     passedTests++;
 
     // -------------------------------------------------------------------------

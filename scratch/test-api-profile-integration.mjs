@@ -6,7 +6,7 @@
  * This test suite validates the core user authentication and MSME profile
  * lifecycle using standard HTTP requests against a running TenderBridge server:
  *
- *  - Test 1: User Registration (Registers User A and User B, captures cookies)
+ *  - Test 1: Verified test fixtures (Creates User A and User B, captures cookies)
  *  - Test 2: MSME Profile Creation (Creates profile for User A via POST /api/profile)
  *  - Test 3: Profile Persistence (Retrieves User A's profile via GET /api/profile)
  *  - Test 4: Ownership Isolation (Verifies User B cannot read or overwrite User A's profile)
@@ -25,8 +25,8 @@ import connectDB from "../lib/db.js";
 import User from "../models/User.js";
 import MsmeProfile from "../models/MsmeProfile.js";
 import {
-  captureCreatedUserId,
   cleanupCreatedUser,
+  createTestUser,
   createIntegrationRunId,
   startIntegrationTestServer,
 } from "./integration-test-setup.mjs";
@@ -41,13 +41,6 @@ function assert(condition, message, details = "") {
     const errorMsg = `Assertion Failed: ${message}${details ? ` (${details})` : ""}`;
     throw new Error(errorMsg);
   }
-}
-
-function extractSessionCookie(response) {
-  const setCookie = response.headers.get("set-cookie");
-  if (!setCookie) return null;
-  const match = setCookie.match(/tb_session=[^;]+/);
-  return match ? match[0] : null;
 }
 
 async function runTestSuite() {
@@ -104,50 +97,32 @@ async function runTestSuite() {
     }
 
     // -------------------------------------------------------------------------
-    // TEST 1: Register Two Users
+    // TEST 1: Create Verified Test Fixtures and Sign In
     // -------------------------------------------------------------------------
     totalTests++;
-    console.log("\n--- TEST 1: Register User A and User B ---");
-    console.log(`Registering User A: ${userAEmail}`);
-    const regResA = await fetch(`${BASE_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "Test User A",
-        email: userAEmail,
-        password: defaultPassword,
-      }),
+    console.log("\n--- TEST 1: Create Verified User A and User B Fixtures ---");
+    const userAFixture = await createTestUser(User, BASE_URL, {
+      name: "Test User A",
+      email: userAEmail,
+      password: defaultPassword,
     });
-
-    const regBodyA = await regResA.json();
-    assert(regResA.status === 201, "User A registration status should be 201", `got ${regResA.status}`);
-    assert(regBodyA.ok === true, "User A registration response should be { ok: true }");
-    createdUserAId = await captureCreatedUserId(User, userAEmail);
-    cookieUserA = extractSessionCookie(regResA);
+    createdUserAId = userAFixture.userId;
+    cookieUserA = userAFixture.sessionCookie;
     assert(Boolean(cookieUserA), "User A should receive a tb_session cookie");
-    console.log("  [+] User A registered successfully (session cookie received).");
+    console.log("  [+] User A fixture signed in successfully.");
 
-    console.log(`Registering User B: ${userBEmail}`);
-    const regResB = await fetch(`${BASE_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "Test User B",
-        email: userBEmail,
-        password: defaultPassword,
-      }),
+    const userBFixture = await createTestUser(User, BASE_URL, {
+      name: "Test User B",
+      email: userBEmail,
+      password: defaultPassword,
     });
-
-    const regBodyB = await regResB.json();
-    assert(regResB.status === 201, "User B registration status should be 201", `got ${regResB.status}`);
-    assert(regBodyB.ok === true, "User B registration response should be { ok: true }");
-    createdUserBId = await captureCreatedUserId(User, userBEmail);
-    cookieUserB = extractSessionCookie(regResB);
+    createdUserBId = userBFixture.userId;
+    cookieUserB = userBFixture.sessionCookie;
     assert(Boolean(cookieUserB), "User B should receive a tb_session cookie");
-    console.log("  [+] User B registered successfully (session cookie received).");
+    console.log("  [+] User B fixture signed in successfully.");
 
     passedTests++;
-    console.log("[PASS] Test 1: User Registration completed successfully.");
+    console.log("[PASS] Test 1: Verified test fixtures authenticated successfully.");
 
     // -------------------------------------------------------------------------
     // TEST 2: Create MSME Profile for User A

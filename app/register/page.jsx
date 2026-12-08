@@ -18,7 +18,7 @@ export default async function RegisterPage() {
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-6 py-12">
       <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
         <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-green-800">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
             Get Started
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900">
@@ -33,7 +33,7 @@ export default async function RegisterPage() {
 
         <div className="mt-6 text-center text-sm text-gray-600">
           Already registered?{" "}
-          <Link href="/login" className="font-medium text-green-800 hover:underline">
+          <Link href="/login" className="font-medium text-brand-accent-text hover:text-brand-accent-text-hover hover:underline">
             Sign in here
           </Link>
         </div>

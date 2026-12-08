@@ -143,7 +143,7 @@ export default async function TenderDetailPage({ params }) {
       <div className="mb-5">
         <Link
           href="/tenders"
-          className="inline-flex items-center text-sm font-medium text-green-800 hover:underline"
+          className="inline-flex items-center text-sm font-medium text-brand-navy hover:text-brand-accent-text hover:underline"
         >
           &larr; Back to Browse Tenders
         </Link>
@@ -171,7 +171,7 @@ export default async function TenderDetailPage({ params }) {
 
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
-          <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
+          <span className="rounded-full border border-brand-border bg-brand-background px-3 py-1 text-xs font-semibold text-brand-navy">
             {tender.category || (isGem ? "Live GeM Bid" : "Uncategorised")}
           </span>
           <span className="rounded-md bg-gray-100 px-2.5 py-1 font-mono text-xs font-semibold uppercase text-gray-600">
@@ -225,7 +225,7 @@ export default async function TenderDetailPage({ params }) {
               {tender.estimatedValue != null ? (
                 <div className="min-w-0 rounded-lg bg-white p-3">
                   <span className="block text-xs uppercase tracking-wider text-gray-500">Estimated Value</span>
-                  <span className="mt-1 block break-words text-lg font-bold text-green-800">
+                  <span className="mt-1 block break-words text-lg font-bold text-brand-navy">
                     {formatTenderValue(tender.estimatedValue)}
                   </span>
                 </div>
@@ -512,7 +512,7 @@ export default async function TenderDetailPage({ params }) {
                 <div className="mt-4">
                   <Link
                     href="/account/profile"
-                    className="inline-flex items-center rounded-md bg-green-800 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-green-900"
+                    className="inline-flex items-center rounded-md bg-brand-navy px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-navy-hover"
                   >
                     Create Company Profile &rarr;
                   </Link>
@@ -585,14 +585,14 @@ export default async function TenderDetailPage({ params }) {
           {isSignedIn ? (
             <Link
               href="/account/profile"
-              className="text-sm font-medium text-green-800 hover:underline"
+              className="text-sm font-medium text-brand-navy hover:text-brand-accent-text hover:underline"
             >
               Manage your MSME company profile &rarr;
             </Link>
           ) : (
             <Link
               href="/login"
-              className="text-sm font-medium text-green-800 hover:underline"
+              className="text-sm font-medium text-brand-navy hover:text-brand-accent-text hover:underline"
             >
               Sign in to check tender eligibility &rarr;
             </Link>

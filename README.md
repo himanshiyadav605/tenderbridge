@@ -7,7 +7,8 @@ TenderBridge is an academic web application for browsing tender records and comp
 ## Implemented features
 
 - Browse a catalogue of tender records and view their details.
-- Register, log in, and log out using application-managed accounts.
+- Register with an email address that passes syntax, domain, and disposable-provider checks, then log in and out using application-managed accounts.
+- Request a single-use password reset link by email.
 - Create, view, and update a persistent MSME company profile.
 - View an account dashboard and profile completion information.
 - See preliminary matching results and criterion explanations where a tender has supported structured criteria.
@@ -21,7 +22,9 @@ The application currently does not provide tender search or filters, saved tende
 | `/` | Home |
 | `/about` | About TenderBridge |
 | `/login` | Sign in |
-| `/register` | Create an account |
+| `/register` | Create an account and validate its email domain |
+| `/forgot-password` | Request password reset instructions |
+| `/reset-password` | Set a new password using a reset link |
 | `/account` | Account dashboard (protected) |
 | `/account/profile` | Create or update an MSME profile (protected) |
 | `/tenders` | Tender catalogue |
@@ -42,6 +45,20 @@ The application currently does not provide tender search or filters, saved tende
 Authentication is implemented in the application; it does not use Auth.js. Session tokens are signed using `SESSION_SECRET`, expire after 24 hours, and are stored in an HttpOnly, SameSite=Lax cookie. The cookie is Secure in production.
 
 Registration and login input checks are implemented in `lib/user-input.js`. MSME profile payload validation and sanitization are implemented in `lib/profile-input.js`; database models in `models/` also define schema constraints. The project does not use Zod.
+
+Registration validates email syntax, rejects a maintained-in-code list of common disposable domains, and checks for MX records. Domains without MX records are also checked for A/AAAA records as a standards-based implicit mail exchanger fallback. DNS timeouts or temporary resolver failures do not block registration, but confirmed nonexistent domains or domains without mail routing are rejected. These checks do not prove that an individual mailbox exists or is accessible.
+
+Legacy email-verification fields remain in the User schema for backwards compatibility, but are not checked during login and are not set for new accounts. Existing records are not migrated.
+
+Registration and password reset requests are rate limited using MongoDB. Password reset tokens use cryptographic randomness, SHA-256 hashes, a 15-minute expiry, and single-use consumption. Password-reset email delivery uses Resend and requires the following server-only environment variables:
+
+```dotenv
+RESEND_API_KEY=<Resend API key>
+EMAIL_FROM="TenderBridge <no-reply@your-domain.example>"
+APP_URL=<application origin, such as https://tenderbridge.example>
+```
+
+Create a Resend account, verify a sending domain, and create an API key with permission to send from that domain. Set `EMAIL_FROM` to an address on the verified domain. Set `APP_URL` to the exact public application origin (use `http://localhost:3000` for local development). Keep these values in `.env.local` or your deployment's server environment; never put the Resend key in frontend code or a `NEXT_PUBLIC_*` variable. Resend remains used for password-reset email only.
 
 ## Tender data and matching
 

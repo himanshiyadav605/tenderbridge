@@ -7,7 +7,7 @@ export default function GlobalErrorPage({ error, reset }) {
       </pre>
       <button
         onClick={reset}
-        className="mt-4 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+        className="mt-4 px-4 py-2 bg-brand-navy text-white rounded hover:bg-brand-navy-hover"
       >
         Try again
       </button>

@@ -21,6 +21,39 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+    },
+    passwordResetTokenExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    passwordResetLastUsedTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+    },
+    isEmailVerified: {
+      type: Boolean,
+      required: true,
+      default: true,
+    },
+    emailVerificationTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+    },
+    emailVerificationTokenExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    emailVerificationLastUsedTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+    },
     role: {
       type: String,
       enum: ["msme", "admin"],

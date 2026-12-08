@@ -54,7 +54,7 @@ export default function AccountProfileSection() {
     return (
       <div className="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
         <div className="flex items-center space-x-3">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-green-800 border-t-transparent" />
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand-navy border-t-transparent" />
           <p className="text-sm text-gray-600">Loading MSME company profile status...</p>
         </div>
       </div>
@@ -80,7 +80,7 @@ export default function AccountProfileSection() {
   if (!profile) {
     return (
       <div className="mt-8 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-800">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-background text-brand-navy">
           <svg
             className="h-6 w-6"
             fill="none"
@@ -103,7 +103,7 @@ export default function AccountProfileSection() {
         <div className="mt-6">
           <Link
             href="/account/profile"
-            className="inline-flex items-center rounded-md bg-green-800 px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-green-900"
+            className="inline-flex items-center rounded-md bg-brand-navy px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-brand-navy-hover"
           >
             Create Company Profile &rarr;
           </Link>
@@ -153,11 +153,11 @@ export default function AccountProfileSection() {
       <div className="mt-5 rounded-md border border-gray-100 bg-gray-50/70 p-4">
         <div className="flex items-center justify-between text-xs font-medium text-gray-700">
           <span>Profile Completion</span>
-          <span className="font-semibold text-green-900">{completion.percentage}% Completed</span>
+          <span className="font-semibold text-brand-navy">{completion.percentage}% Completed</span>
         </div>
         <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-gray-200">
           <div
-            className="h-full rounded-full bg-green-800 transition-all duration-300"
+            className="h-full rounded-full bg-brand-navy transition-all duration-300"
             style={{ width: `${completion.percentage}%` }}
           />
         </div>

@@ -1,0 +1,127 @@
+.illustration {
+  position: relative;
+  width: min(100%, 430px);
+  aspect-ratio: 420 / 320;
+}
+
+.outlineBack,
+.outlineFront {
+  position: absolute;
+  pointer-events: none;
+}
+
+.outlineBack {
+  top: 21%;
+  left: 13%;
+  width: 73%;
+  height: 57%;
+  border: 1.5px solid color-mix(in srgb, var(--brand-border) 52%, transparent);
+  border-radius: 48% 34% 42% 38%;
+  transform: rotate(-15deg);
+}
+
+.outlineFront {
+  top: 7%;
+  left: 38%;
+  width: 52%;
+  height: 74%;
+  border-top: 1.5px solid color-mix(in srgb, var(--brand-accent) 42%, transparent);
+  border-right: 1.5px solid color-mix(in srgb, var(--brand-accent) 42%, transparent);
+  border-radius: 12% 20% 28% 22%;
+  transform: rotate(4deg);
+}
+
+.document {
+  position: absolute;
+  top: 15%;
+  left: 25%;
+  width: 32%;
+  height: 47%;
+  overflow: hidden;
+  border: 3px solid var(--brand-border);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 20px rgba(23, 49, 91, 0.055);
+}
+
+.fold {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 27%;
+  height: 27%;
+  border-bottom: 2px solid var(--brand-border);
+  border-left: 2px solid var(--brand-border);
+  border-bottom-left-radius: 5px;
+  background: linear-gradient(
+    135deg,
+    var(--brand-background) 0 48%,
+    color-mix(in srgb, var(--brand-background) 85%, white) 49% 100%
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.line {
+  position: absolute;
+  left: 17%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--brand-border);
+}
+
+.lineOne {
+  top: 29%;
+  width: 42%;
+}
+
+.lineTwo {
+  top: 42%;
+  width: 67%;
+}
+
+.lineThree {
+  top: 56%;
+  width: 52%;
+}
+
+.lineFour {
+  top: 70%;
+  width: 37%;
+}
+
+.magnifier {
+  position: absolute;
+  inset: 0;
+}
+
+.lens {
+  position: absolute;
+  top: 44%;
+  left: 58%;
+  width: 15%;
+  aspect-ratio: 1;
+  border: 5px solid var(--brand-accent);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 3px 8px rgba(23, 49, 91, 0.11);
+}
+
+.handle {
+  position: absolute;
+  top: 61%;
+  left: 70%;
+  width: 17%;
+  height: 3%;
+  min-height: 8px;
+  border-radius: 999px;
+  background: var(--brand-muted);
+  box-shadow: 0 2px 5px rgba(23, 49, 91, 0.14);
+  transform: rotate(48deg);
+  transform-origin: left center;
+}
+
+@media (max-width: 760px) {
+  .illustration {
+    width: min(100%, 400px);
+  }
+}

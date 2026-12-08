@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCatalogueTenders } from "../../lib/tender-data";
+import { getCatalogueTenderPage } from "../../lib/tender-data";
 import { evaluateTenderMatch, evaluateTenderRelevance } from "../../lib/tender-matching";
 import { getCurrentUser } from "../../lib/current-user";
 import connectDB from "../../lib/db";
@@ -71,6 +71,14 @@ function statusClassName(label) {
   return "border-amber-200 bg-amber-50 text-amber-900";
 }
 
+function parsePageNumber(value) {
+  const rawPage = Array.isArray(value) ? value[0] : value;
+  if (typeof rawPage !== "string" || !/^\d+$/.test(rawPage)) return 1;
+
+  const page = Number(rawPage);
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+
 export const metadata = {
   title: "Browse Tenders | TenderBridge",
   description: "Explore government tender opportunities and view detailed requirements for MSMEs.",
@@ -78,11 +86,16 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function TendersPage() {
-  const tenders = await getCatalogueTenders();
+export default async function TendersPage({ searchParams }) {
+  const pageParams = await searchParams;
+  const requestedPage = parsePageNumber(pageParams?.page);
+  const [cataloguePage, auth] = await Promise.all([
+    getCatalogueTenderPage(requestedPage),
+    getCurrentUser(),
+  ]);
+  const tenders = cataloguePage.tenders;
 
   // Load authenticated user and profile
-  const auth = await getCurrentUser();
   const isSignedIn = Boolean(auth && auth.user);
 
   let userProfile = null;
@@ -100,7 +113,7 @@ export default async function TendersPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-6 border-b border-gray-100 pb-6">
-        <p className="text-sm font-semibold uppercase tracking-widest text-green-800">
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-navy">
           Opportunities Catalogue
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
@@ -109,28 +122,46 @@ export default async function TendersPage() {
         <p className="mt-2 max-w-3xl text-base text-gray-600">
           Explore active tender opportunities matching various business sectors. Click any tender to inspect detailed eligibility requirements. Each card identifies a fictional sample or a CPPP-structured record.
         </p>
-        <p className="mt-3 max-w-3xl rounded-md border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs text-sky-950">
+        <p className="mt-3 max-w-3xl rounded-md border border-brand-border bg-brand-background px-3 py-2 text-xs text-brand-navy">
           Live GeM records are periodically refreshed, with coverage limited to the most recent 100 results configured for the actor.
         </p>
       </div>
 
+      {cataloguePage.dataUnavailable ? (
+        <div
+          role="alert"
+          className="mb-6 flex flex-col justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center"
+        >
+          <p>
+            Live GeM tenders are temporarily unavailable. Showing the available sample tenders.
+          </p>
+          <Link
+            href="/tenders"
+            prefetch={false}
+            className="inline-flex shrink-0 items-center rounded-md border border-amber-700 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+          >
+            Retry
+          </Link>
+        </div>
+      ) : null}
+
       {/* Authenticated State Banners */}
       {isSignedIn ? (
         userProfile ? (
-          <div className="mb-6 rounded-lg border border-green-200 bg-green-50/70 p-4 text-sm text-green-950">
+          <div className="mb-6 rounded-lg border border-brand-border bg-brand-background p-4 text-sm text-brand-text">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-green-600" />
-                  <p className="font-semibold text-green-900">Personalized Tender Matching Active</p>
+                  <p className="font-semibold text-brand-navy">Personalized Tender Matching Active</p>
                 </div>
-                <p className="mt-0.5 text-xs text-green-800">
+                <p className="mt-0.5 text-xs text-brand-muted">
                   Eligibility evaluated against stored profile for <span className="font-semibold">{userProfile.legalName}</span>.
                 </p>
               </div>
               <Link
                 href="/account/profile"
-                className="inline-flex shrink-0 items-center rounded-md border border-green-800 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"
+                className="inline-flex shrink-0 items-center rounded-md border border-brand-navy bg-white px-3 py-1.5 text-xs font-semibold text-brand-navy hover:bg-brand-background"
               >
                 Edit Profile
               </Link>
@@ -147,7 +178,7 @@ export default async function TendersPage() {
               </div>
               <Link
                 href="/account/profile"
-                className="inline-flex shrink-0 items-center rounded-md bg-green-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-green-900"
+                className="inline-flex shrink-0 items-center rounded-md bg-brand-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-navy-hover"
               >
                 Create Profile &rarr;
               </Link>
@@ -157,6 +188,11 @@ export default async function TendersPage() {
       ) : null}
 
       <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {tenders.length === 0 ? (
+          <p className="rounded-lg border border-gray-200 bg-white p-5 text-sm text-gray-600">
+            No tenders are available right now.
+          </p>
+        ) : null}
         {tenders.map((tender) => {
           const isCppp = tender.source === "CPPP";
           const isGem = tender.source === "GEM";
@@ -194,7 +230,7 @@ export default async function TendersPage() {
               >
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-block max-w-full rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-800">
+                    <span className="inline-block max-w-full rounded-full border border-brand-border bg-brand-background px-3 py-1 text-xs font-medium text-brand-navy">
                       {tender.category || (isGem ? "Live GeM Bid" : "Uncategorised")}
                     </span>
                     <span className="shrink-0 font-mono text-xs uppercase text-gray-400">
@@ -205,7 +241,8 @@ export default async function TendersPage() {
                   <h2 className="mt-4 min-w-0 break-words text-lg font-bold leading-snug text-gray-900">
                     <Link
                       href={`/tenders/${tender.id}`}
-                      className="break-words hover:text-green-800 hover:underline"
+                      prefetch={false}
+                      className="break-words hover:text-brand-accent-text hover:underline"
                     >
                       {tender.title}
                     </Link>
@@ -295,7 +332,8 @@ export default async function TendersPage() {
                             <div className="mt-2 border-t border-gray-200/60 pt-2 text-right">
                               <Link
                                 href={`/tenders/${tender.id}#personalized-match`}
-                                className="font-medium text-green-800 hover:text-green-950 hover:underline"
+                                prefetch={false}
+                                className="font-medium text-brand-navy hover:text-brand-accent-text-hover hover:underline"
                               >
                                 View match details &rarr;
                               </Link>
@@ -316,7 +354,7 @@ export default async function TendersPage() {
                       <span className="text-gray-700">Your Profile Match:</span>
                       <Link
                         href="/account/profile"
-                        className="font-medium text-green-800 hover:underline"
+                        className="font-medium text-brand-navy hover:text-brand-accent-text hover:underline"
                       >
                         Set up your company profile &rarr;
                       </Link>
@@ -361,7 +399,7 @@ export default async function TendersPage() {
                     {!isGem && tender.estimatedValue != null ? (
                       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
                         <span className="text-xs text-gray-500">Estimated Value</span>
-                        <span className="min-w-0 break-words text-right font-semibold text-green-800">
+                        <span className="min-w-0 break-words text-right font-semibold text-brand-navy">
                           {formatTenderValue(tender.estimatedValue)}
                         </span>
                       </div>
@@ -381,7 +419,8 @@ export default async function TendersPage() {
               <div className={`mt-5 border-t border-gray-100 pt-3 ${isCppp ? "lg:flex lg:justify-end" : ""}`}>
                 <Link
                   href={`/tenders/${tender.id}`}
-                  className={`block w-full rounded-md bg-green-800 py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-green-900 ${
+                  prefetch={false}
+                  className={`block w-full rounded-md bg-brand-navy py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-brand-navy-hover ${
                     isCppp ? "lg:w-56" : ""
                   }`}
                 >
@@ -392,6 +431,49 @@ export default async function TendersPage() {
           );
         })}
       </div>
+
+      {cataloguePage.totalPages > 1 ? (
+        <nav
+          aria-label="Tender results pages"
+          className="mt-8 flex items-center justify-between gap-4 border-t border-gray-100 pt-4"
+        >
+          {cataloguePage.hasPrevious ? (
+            <Link
+              href={`/tenders?page=${cataloguePage.page - 1}`}
+              prefetch={false}
+              className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-brand-navy hover:bg-brand-background"
+            >
+              &larr; Previous
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              className="rounded-md border border-gray-100 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-400"
+            >
+              &larr; Previous
+            </span>
+          )}
+          <span aria-current="page" className="text-sm text-gray-600">
+            Page {cataloguePage.page} of {cataloguePage.totalPages}
+          </span>
+          {cataloguePage.hasNext ? (
+            <Link
+              href={`/tenders?page=${cataloguePage.page + 1}`}
+              prefetch={false}
+              className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-brand-navy hover:bg-brand-background"
+            >
+              Next &rarr;
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              className="rounded-md border border-gray-100 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-400"
+            >
+              Next &rarr;
+            </span>
+          )}
+        </nav>
+      ) : null}
     </div>
   );
 }

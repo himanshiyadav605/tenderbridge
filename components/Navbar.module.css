@@ -1,0 +1,266 @@
+.nav {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  min-height: 136px;
+  align-items: center;
+  padding: 0 clamp(24px, 5.3vw, 88px);
+  isolation: isolate;
+  background: var(--brand-background);
+  color: var(--brand-navy);
+}
+
+.nav::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: clamp(190px, 17vw, 282px);
+  height: 220px;
+  border-bottom-right-radius: 54px;
+  background: linear-gradient(
+    140deg,
+    var(--brand-background) 3%,
+    color-mix(in srgb, var(--brand-background) 85%, white) 72%,
+    transparent
+  );
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.navInner {
+  display: flex;
+  width: min(1480px, 100%);
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  margin: 0 auto;
+}
+
+.brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--brand-navy);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.9rem, 2.35vw, 2.45rem);
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.brandAccent {
+  color: var(--brand-accent);
+}
+
+.brandSeparator {
+  width: 1px;
+  height: 37px;
+  margin-left: 13px;
+  background: var(--brand-border);
+}
+
+.navControls {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: clamp(23px, 2.7vw, 46px);
+}
+
+.link {
+  position: relative;
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--brand-navy-hover);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link::after {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 150ms ease;
+}
+
+.link:hover::after,
+.activeLink:not(.registerLink)::after {
+  transform: scaleX(1);
+}
+
+.link:hover {
+  color: var(--brand-navy);
+}
+
+.link:focus-visible,
+.menuToggle:focus-visible {
+  outline: 3px solid var(--brand-accent);
+  outline-offset: 4px;
+}
+
+.registerLink {
+  min-height: 49px;
+  border-radius: 12px;
+  padding: 0 26px;
+  background: var(--brand-navy);
+  color: var(--brand-surface);
+  transition: background-color 150ms ease;
+}
+
+.registerLink:hover {
+  background: var(--brand-navy-hover);
+  color: var(--brand-surface);
+}
+
+.registerLink::after {
+  display: none;
+}
+
+.logoutForm {
+  display: flex;
+  align-items: center;
+}
+
+.menuToggle {
+  display: none;
+  width: 46px;
+  height: 46px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--brand-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+}
+
+.menuToggle span {
+  width: 19px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--brand-navy);
+}
+
+@media (max-width: 900px) {
+  .nav {
+    min-height: 88px;
+    padding: 0 24px;
+  }
+
+  .nav::before {
+    width: 190px;
+    height: 155px;
+  }
+
+  .brand {
+    font-size: 2rem;
+  }
+
+  .brandSeparator {
+    height: 31px;
+    margin-left: 10px;
+  }
+
+  .menuToggle {
+    display: flex;
+  }
+
+  .links {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 9px);
+    right: 0;
+    display: none;
+    width: min(340px, calc(100vw - 40px));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    border: 1px solid var(--brand-border);
+    border-radius: 14px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 14px 35px rgba(16, 40, 79, 0.12);
+  }
+
+  .linksOpen {
+    display: flex;
+  }
+
+  .link {
+    min-height: 46px;
+    justify-content: flex-start;
+    padding: 0 13px;
+  }
+
+  .link::after {
+    right: auto;
+    bottom: 5px;
+    left: 13px;
+    width: 32px;
+    height: 3px;
+  }
+
+  .registerLink {
+    justify-content: center;
+    margin-top: 5px;
+  }
+
+  .registerLink::after {
+    display: none;
+  }
+
+  .logoutForm {
+    display: block;
+  }
+}
+
+@media (max-width: 460px) {
+  .nav {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .navInner {
+    gap: 12px;
+  }
+
+  .brand {
+    font-size: 1.65rem;
+  }
+
+  .brandSeparator {
+    height: 28px;
+    margin-left: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link::after,
+  .registerLink {
+    transition: none;
+  }
+}

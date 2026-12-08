@@ -475,8 +475,8 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl px-6 py-12">
-        <div className="flex items-center space-x-3 text-green-800">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-green-800 border-t-transparent" />
+        <div className="flex items-center space-x-3 text-brand-navy">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-navy border-t-transparent" />
           <span className="text-base font-medium">Loading MSME company profile form...</span>
         </div>
       </div>
@@ -490,7 +490,7 @@ export default function ProfilePage() {
       {/* Header Breadcrumb & Title */}
       <div className="border-b border-gray-100 pb-6">
         <div className="flex items-center gap-2 text-sm text-gray-500">
-          <Link href="/account" className="hover:text-green-800">
+          <Link href="/account" className="hover:text-brand-accent-text">
             &larr; Account Dashboard
           </Link>
           <span>/</span>
@@ -515,7 +515,7 @@ export default function ProfilePage() {
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
-              className="inline-flex items-center rounded-md bg-green-800 px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-green-900 disabled:opacity-60"
+              className="inline-flex items-center rounded-md bg-brand-navy px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-brand-navy-hover disabled:opacity-60"
             >
               {submitting ? "Saving..." : isEdit ? "Save Changes" : "Create Profile"}
             </button>
@@ -527,11 +527,11 @@ export default function ProfilePage() {
       <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4 shadow-xs">
         <div className="flex items-center justify-between text-xs font-semibold text-gray-700">
           <span>Profile Completion</span>
-          <span className="text-green-800">{completion.percentage}% Complete</span>
+          <span className="text-brand-navy">{completion.percentage}% Complete</span>
         </div>
         <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100">
           <div
-            className="h-full rounded-full bg-green-800 transition-all duration-300"
+            className="h-full rounded-full bg-brand-navy transition-all duration-300"
             style={{ width: `${completion.percentage}%` }}
           />
         </div>
@@ -559,10 +559,10 @@ export default function ProfilePage() {
       ) : null}
 
       {/* Verification Notice Banner */}
-      <div className="mt-6 rounded-md border border-blue-100 bg-blue-50/70 p-4 text-xs text-blue-900">
+      <div className="mt-6 rounded-md border border-brand-border bg-brand-background p-4 text-xs text-brand-navy">
         <p className="font-semibold">Verification Metadata Notice:</p>
         <p className="mt-0.5">
-          All newly entered records receive a <span className="font-medium text-blue-800">&quot;Self-Declared&quot;</span> status by default. Official verification badges (<span className="font-medium text-emerald-800">&quot;Verified&quot;</span>) are established via statutory audits and government verification workflows.
+          All newly entered records receive a <span className="font-medium text-brand-navy">&quot;Self-Declared&quot;</span> status by default. Official verification badges (<span className="font-medium text-emerald-800">&quot;Verified&quot;</span>) are established via statutory audits and government verification workflows.
         </p>
       </div>
 
@@ -578,7 +578,7 @@ export default function ProfilePage() {
                 onClick={() => setActiveTab(sec.id)}
                 className={`whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors ${
                   isActive
-                    ? "border-green-800 text-green-900 font-semibold"
+                    ? "border-brand-navy text-brand-navy font-semibold"
                     : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                 }`}
               >
@@ -614,7 +614,7 @@ export default function ProfilePage() {
                   value={formData.legalName}
                   onChange={handleFieldChange}
                   placeholder="e.g. Himalayan Infra Solutions Pvt Ltd"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.legalName ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -634,7 +634,7 @@ export default function ProfilePage() {
                   value={formData.tradeName}
                   onChange={handleFieldChange}
                   placeholder="e.g. Himalayan Infra"
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -649,7 +649,7 @@ export default function ProfilePage() {
                   value={formData.udyamRegistrationNumber}
                   onChange={handleFieldChange}
                   placeholder="e.g. UDYAM-AR-00-1234567"
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -662,7 +662,7 @@ export default function ProfilePage() {
                   name="msmeCategory"
                   value={formData.msmeCategory}
                   onChange={handleFieldChange}
-                  className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 >
                   <option value="Micro">Micro Enterprise</option>
                   <option value="Small">Small Enterprise</option>
@@ -681,7 +681,7 @@ export default function ProfilePage() {
                   value={formData.constitutionType}
                   onChange={handleFieldChange}
                   placeholder="e.g. Private Limited, Partnership, Proprietorship"
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -695,7 +695,7 @@ export default function ProfilePage() {
                   type="date"
                   value={formData.dateOfIncorporation}
                   onChange={handleFieldChange}
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -710,7 +710,7 @@ export default function ProfilePage() {
                   value={formData.industry}
                   onChange={handleFieldChange}
                   placeholder="e.g. Infrastructure Maintenance"
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -725,7 +725,7 @@ export default function ProfilePage() {
                   value={formData.businessDescription}
                   onChange={handleFieldChange}
                   placeholder="Briefly describe your company's core operations, technical capabilities, and services."
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
             </div>
@@ -753,7 +753,7 @@ export default function ProfilePage() {
                   value={formData.registeredAddress}
                   onChange={handleFieldChange}
                   placeholder="Plot/Shop number, Street, Industrial Area"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.registeredAddress ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -774,7 +774,7 @@ export default function ProfilePage() {
                   value={formData.city}
                   onChange={handleFieldChange}
                   placeholder="e.g. Itanagar"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.city ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -793,7 +793,7 @@ export default function ProfilePage() {
                   value={formData.state}
                   onChange={handleFieldChange}
                   placeholder="e.g. Arunachal Pradesh"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.state ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -813,7 +813,7 @@ export default function ProfilePage() {
                   value={formData.pincode}
                   onChange={handleFieldChange}
                   placeholder="e.g. 791111"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.pincode ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -834,7 +834,7 @@ export default function ProfilePage() {
                   value={formData.contactPerson}
                   onChange={handleFieldChange}
                   placeholder="e.g. Tenzing Norbu"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.contactPerson ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -855,7 +855,7 @@ export default function ProfilePage() {
                   value={formData.contactPhone}
                   onChange={handleFieldChange}
                   placeholder="e.g. +91 9436098765"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.contactPhone ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -876,7 +876,7 @@ export default function ProfilePage() {
                   value={formData.contactEmail}
                   onChange={handleFieldChange}
                   placeholder="e.g. contact@himalayaninfra.com"
-                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800 ${
+                  className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20 ${
                     fieldErrors.contactEmail ? "border-red-500 bg-red-50/30" : "border-gray-300"
                   }`}
                 />
@@ -896,7 +896,7 @@ export default function ProfilePage() {
                   value={formData.businessWebsite}
                   onChange={handleFieldChange}
                   placeholder="https://example.com"
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
             </div>
@@ -918,7 +918,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={addEnlistment}
-                className="inline-flex items-center rounded-md border border-green-800 bg-green-50 px-3.5 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100"
+                className="inline-flex items-center rounded-md border border-brand-navy bg-brand-background px-3.5 py-1.5 text-xs font-semibold text-brand-navy hover:bg-brand-background-hover"
               >
                 + Add Enlistment
               </button>
@@ -965,7 +965,7 @@ export default function ProfilePage() {
                           value={item.authority}
                           onChange={(e) => updateEnlistment(index, "authority", e.target.value)}
                           placeholder="e.g. DCW&E or MES"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -979,7 +979,7 @@ export default function ProfilePage() {
                           value={item.registrationClass}
                           onChange={(e) => updateEnlistment(index, "registrationClass", e.target.value)}
                           placeholder="e.g. Class IV"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -993,7 +993,7 @@ export default function ProfilePage() {
                           value={item.registrationNumber}
                           onChange={(e) => updateEnlistment(index, "registrationNumber", e.target.value)}
                           placeholder="e.g. DCWE-IV-456"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1005,7 +1005,7 @@ export default function ProfilePage() {
                           type="date"
                           value={item.validityStartDate}
                           onChange={(e) => updateEnlistment(index, "validityStartDate", e.target.value)}
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1017,7 +1017,7 @@ export default function ProfilePage() {
                           type="date"
                           value={item.validityEndDate}
                           onChange={(e) => updateEnlistment(index, "validityEndDate", e.target.value)}
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1030,7 +1030,7 @@ export default function ProfilePage() {
                           value={item.verificationReference || ""}
                           onChange={(e) => updateEnlistment(index, "verificationReference", e.target.value)}
                           placeholder="Certificate or Order Ref No."
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
                     </div>
@@ -1059,7 +1059,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={addFinancialRecord}
-                className="inline-flex items-center rounded-md border border-green-800 bg-green-50 px-3.5 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100"
+                className="inline-flex items-center rounded-md border border-brand-navy bg-brand-background px-3.5 py-1.5 text-xs font-semibold text-brand-navy hover:bg-brand-background-hover"
               >
                 + Add Financial Year
               </button>
@@ -1078,7 +1078,7 @@ export default function ProfilePage() {
                   value={formData.auditorName}
                   onChange={handleFieldChange}
                   placeholder="e.g. Das & Associates, Chartered Accountants"
-                  className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -1093,7 +1093,7 @@ export default function ProfilePage() {
                   value={formData.auditorUDIN}
                   onChange={handleFieldChange}
                   placeholder="e.g. 24987654BBBB22"
-                  className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
             </div>
@@ -1152,7 +1152,7 @@ export default function ProfilePage() {
                             value={item.financialYear}
                             onChange={(e) => updateFinancialRecord(index, "financialYear", e.target.value)}
                             placeholder="e.g. 2024-2025"
-                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                           />
                         </div>
 
@@ -1167,7 +1167,7 @@ export default function ProfilePage() {
                             value={item.annualTurnover}
                             onChange={(e) => updateFinancialRecord(index, "annualTurnover", e.target.value)}
                             placeholder="0"
-                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                           />
                         </div>
 
@@ -1181,7 +1181,7 @@ export default function ProfilePage() {
                             value={item.profitAfterTax}
                             onChange={(e) => updateFinancialRecord(index, "profitAfterTax", e.target.value)}
                             placeholder="0 (negative for loss)"
-                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                           />
                         </div>
 
@@ -1194,7 +1194,7 @@ export default function ProfilePage() {
                             value={item.verificationReference || ""}
                             onChange={(e) => updateFinancialRecord(index, "verificationReference", e.target.value)}
                             placeholder="e.g. AUDIT-2025"
-                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                           />
                         </div>
                       </div>
@@ -1221,7 +1221,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={addCompletedWork}
-                className="inline-flex items-center rounded-md border border-green-800 bg-green-50 px-3.5 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100"
+                className="inline-flex items-center rounded-md border border-brand-navy bg-brand-background px-3.5 py-1.5 text-xs font-semibold text-brand-navy hover:bg-brand-background-hover"
               >
                 + Add Completed Work
               </button>
@@ -1268,7 +1268,7 @@ export default function ProfilePage() {
                           value={item.workTitle}
                           onChange={(e) => updateCompletedWork(index, "workTitle", e.target.value)}
                           placeholder="e.g. Annual Term Maintenance of Cantonment Buildings"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1281,7 +1281,7 @@ export default function ProfilePage() {
                           value={item.department}
                           onChange={(e) => updateCompletedWork(index, "department", e.target.value)}
                           placeholder="e.g. Defense Estate / MES"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1294,7 +1294,7 @@ export default function ProfilePage() {
                           value={item.location}
                           onChange={(e) => updateCompletedWork(index, "location", e.target.value)}
                           placeholder="e.g. Tawang, Arunachal Pradesh"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1309,7 +1309,7 @@ export default function ProfilePage() {
                           value={item.contractValue}
                           onChange={(e) => updateCompletedWork(index, "contractValue", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1324,7 +1324,7 @@ export default function ProfilePage() {
                           value={item.actualGrossPayment}
                           onChange={(e) => updateCompletedWork(index, "actualGrossPayment", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1336,7 +1336,7 @@ export default function ProfilePage() {
                           type="date"
                           value={item.startDate}
                           onChange={(e) => updateCompletedWork(index, "startDate", e.target.value)}
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1348,7 +1348,7 @@ export default function ProfilePage() {
                           type="date"
                           value={item.completionDate}
                           onChange={(e) => updateCompletedWork(index, "completionDate", e.target.value)}
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1361,7 +1361,7 @@ export default function ProfilePage() {
                           value={item.completionCertificateReference}
                           onChange={(e) => updateCompletedWork(index, "completionCertificateReference", e.target.value)}
                           placeholder="Certificate Reference or Order No."
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1374,7 +1374,7 @@ export default function ProfilePage() {
                           value={item.workDescription}
                           onChange={(e) => updateCompletedWork(index, "workDescription", e.target.value)}
                           placeholder="Summary of scope of work performed."
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
                     </div>
@@ -1399,7 +1399,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={addOngoingWork}
-                className="inline-flex items-center rounded-md border border-green-800 bg-green-50 px-3.5 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100"
+                className="inline-flex items-center rounded-md border border-brand-navy bg-brand-background px-3.5 py-1.5 text-xs font-semibold text-brand-navy hover:bg-brand-background-hover"
               >
                 + Add Ongoing Work
               </button>
@@ -1440,7 +1440,7 @@ export default function ProfilePage() {
                           value={item.workTitle}
                           onChange={(e) => updateOngoingWork(index, "workTitle", e.target.value)}
                           placeholder="e.g. Barrack Renovation Project"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1453,7 +1453,7 @@ export default function ProfilePage() {
                           value={item.department}
                           onChange={(e) => updateOngoingWork(index, "department", e.target.value)}
                           placeholder="e.g. MES Shillong"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1468,7 +1468,7 @@ export default function ProfilePage() {
                           value={item.contractValue}
                           onChange={(e) => updateOngoingWork(index, "contractValue", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1483,7 +1483,7 @@ export default function ProfilePage() {
                           value={item.remainingValue}
                           onChange={(e) => updateOngoingWork(index, "remainingValue", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
 
@@ -1495,7 +1495,7 @@ export default function ProfilePage() {
                           type="date"
                           value={item.expectedCompletionDate}
                           onChange={(e) => updateOngoingWork(index, "expectedCompletionDate", e.target.value)}
-                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-green-800"
+                          className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                         />
                       </div>
                     </div>
@@ -1529,7 +1529,7 @@ export default function ProfilePage() {
                   value={formData.availableBidCapacity}
                   onChange={handleFieldChange}
                   placeholder="e.g. 3500000"
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
 
@@ -1544,7 +1544,7 @@ export default function ProfilePage() {
                   value={formData.biddingCapacityDeclarationReference}
                   onChange={handleFieldChange}
                   placeholder="e.g. CA Certificate Ref No."
-                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-800"
+                  className="mt-1.5 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/20"
                 />
               </div>
             </div>
@@ -1592,7 +1592,7 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center rounded-md bg-green-800 px-6 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-green-900 disabled:opacity-60"
+              className="inline-flex items-center rounded-md bg-brand-navy px-6 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-brand-navy-hover disabled:opacity-60"
             >
               {submitting ? "Saving..." : isEdit ? "Save Profile Changes" : "Submit Company Profile"}
             </button>

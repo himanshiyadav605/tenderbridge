@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "../../lib/current-user";
 import connectDB from "../../lib/db";
 import MsmeProfile from "../../models/MsmeProfile";
-import { getCatalogueTenders } from "../../lib/tender-data";
+import { getAccountDashboardTenders } from "../../lib/tender-data";
 import { adaptProfileForMatching } from "../../lib/profile-to-matching";
 import { evaluateTenderMatch } from "../../lib/tender-matching";
 import { calculateProfileCompletion } from "../../lib/profile-completion";
@@ -39,6 +39,16 @@ const RECOGNIZED_CRITERIA_KEYS = new Set([
   "maxLossYears",
   "availableBidCapacity",
 ]);
+
+function logPerformance(label, startedAt) {
+  if (process.env.NODE_ENV === "development") {
+    console.info(`[PERF] ${label}: ${Math.round(performance.now() - startedAt)}ms`);
+  }
+}
+
+function startPerformanceTimer() {
+  return performance.now();
+}
 
 function formatDateParts(year, month, day) {
   const monthIndex = Number(month) - 1;
@@ -146,7 +156,7 @@ function TenderCardMeta({ tender, isCompact = false }) {
       {hasEstimatedValue ? (
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <dt className="text-xs text-gray-500">Estimated Value</dt>
-          <dd className="min-w-0 break-words text-right font-semibold text-green-800">
+          <dd className="min-w-0 break-words text-right font-semibold text-brand-navy">
             {formatTenderValue(tender.estimatedValue)}
           </dd>
         </div>
@@ -222,7 +232,7 @@ function EvaluatedTenderCard({ tender, matchResult, isProminent }) {
               <Link
                 href={detailHref}
                 title={tender.title}
-                className="break-words hover:text-green-800 hover:underline"
+                className="break-words hover:text-brand-accent-text hover:underline"
               >
                 {tender.title}
               </Link>
@@ -246,7 +256,7 @@ function EvaluatedTenderCard({ tender, matchResult, isProminent }) {
       <div className="mt-4 border-t border-gray-100 pt-3">
         <Link
           href={detailHref}
-          className="inline-flex items-center text-sm font-semibold text-green-800 hover:text-green-950 hover:underline"
+          className="inline-flex items-center text-sm font-semibold text-brand-navy hover:text-brand-accent-text-hover hover:underline"
         >
           View match details &rarr;
         </Link>
@@ -287,7 +297,7 @@ function UnavailableTenderCard({ tender }) {
           <Link
             href={detailHref}
             title={tender.title}
-            className="break-words hover:text-green-800 hover:underline"
+            className="break-words hover:text-brand-accent-text hover:underline"
           >
             {tender.title}
           </Link>
@@ -307,7 +317,7 @@ function UnavailableTenderCard({ tender }) {
       <div className="mt-4 border-t border-gray-100 pt-3">
         <Link
           href={detailHref}
-          className="inline-flex items-center text-sm font-medium text-green-800 hover:text-green-950 hover:underline"
+          className="inline-flex items-center text-sm font-medium text-brand-navy hover:text-brand-accent-text-hover hover:underline"
         >
           View tender details &rarr;
         </Link>
@@ -317,6 +327,7 @@ function UnavailableTenderCard({ tender }) {
 }
 
 export default async function AccountPage() {
+  const accountStartedAt = startPerformanceTimer();
   const result = await getCurrentUser();
 
   if (result.sessionState === "expired") {
@@ -326,7 +337,7 @@ export default async function AccountPage() {
   if (result.sessionState === "error") {
     return (
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <p className="text-sm font-semibold uppercase tracking-widest text-green-800">Account</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-navy">Account</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-900">Your account</h1>
         <p className="mt-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           Account information is temporarily unavailable. Please try again.
@@ -340,30 +351,37 @@ export default async function AccountPage() {
   }
 
   const user = result.user;
+  const profilePromise = (async () => {
+    try {
+      const connectionStartedAt = startPerformanceTimer();
+      await connectDB();
+      logPerformance("Account profile MongoDB connection", connectionStartedAt);
 
-  // Load profile and evaluate tender matches for the dashboard
-  let userProfile = null;
-  let adaptedProfile = null;
-  let profileLoadError = false;
-  const tenders = await getCatalogueTenders();
+      const queryStartedAt = startPerformanceTimer();
+      const profile = await MsmeProfile.findOne({ userId: user.id }).lean();
+      logPerformance("Account profile query", queryStartedAt);
+      return { userProfile: profile, profileLoadError: false };
+    } catch (error) {
+      console.error(
+        "Failed to load MSME profile for dashboard.",
+        error instanceof Error ? error.name : "Unknown error"
+      );
+      return { userProfile: null, profileLoadError: true };
+    }
+  })();
+  const [dashboardData, profileResult] = await Promise.all([
+    getAccountDashboardTenders(),
+    profilePromise,
+  ]);
+  const { tenders, totalCount, omittedGemCount } = dashboardData;
+  const { userProfile, profileLoadError } = profileResult;
+  const adaptedProfile = userProfile ? adaptProfileForMatching(userProfile) : null;
   const groups = {
     eligible: [],
     needsVerification: [],
     notEligible: [],
     criteriaUnavailable: [],
   };
-
-  // Fetch the MSME profile from DB (ownership-scoped to signed-in user)
-  if (user) {
-    try {
-      await connectDB();
-      userProfile = await MsmeProfile.findOne({ userId: user.id }).lean();
-      adaptedProfile = userProfile ? adaptProfileForMatching(userProfile) : null;
-    } catch (e) {
-      profileLoadError = true;
-      console.error("Failed to load MSME profile for dashboard", e);
-    }
-  }
 
   // Evaluate each tender only when a profile exists
   if (adaptedProfile) {
@@ -447,7 +465,7 @@ export default async function AccountPage() {
     },
     {
       label: "Criteria Unavailable",
-      count: groups.criteriaUnavailable.length,
+      count: groups.criteriaUnavailable.length + omittedGemCount,
       description: "Not evaluated automatically",
       cardClass: "border-gray-200 bg-gray-50",
       labelClass: "text-gray-700",
@@ -488,12 +506,14 @@ export default async function AccountPage() {
     },
   ];
 
+  logPerformance("Account page data preparation", accountStartedAt);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-5 border-b border-gray-100 pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-widest text-green-800">
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-navy">
             Account Dashboard
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
@@ -507,7 +527,7 @@ export default async function AccountPage() {
 
         <Link
           href="/tenders"
-          className="inline-flex w-full shrink-0 items-center justify-center rounded-md border border-green-800 bg-white px-4 py-2 text-sm font-medium text-green-800 transition-colors hover:bg-green-50 sm:w-auto"
+          className="inline-flex w-full shrink-0 items-center justify-center rounded-md border border-brand-navy bg-white px-4 py-2 text-sm font-medium text-brand-navy transition-colors hover:bg-brand-background sm:w-auto"
         >
           Browse Tenders &rarr;
         </Link>
@@ -562,7 +582,7 @@ export default async function AccountPage() {
           </div>
         ) : !userProfile ? (
           <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50/70 p-8 text-center">
-            <p className="text-xs font-semibold uppercase tracking-wider text-green-800">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
               MSME Company Profile
             </p>
             <h2 className="mt-2 text-xl font-bold text-gray-900">No Company Profile Found</h2>
@@ -574,7 +594,7 @@ export default async function AccountPage() {
             <div className="mt-6">
               <Link
                 href="/account/profile"
-                className="inline-flex items-center rounded-md bg-green-800 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-green-900"
+                className="inline-flex items-center rounded-md bg-brand-navy px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-navy-hover"
               >
                 Create Company Profile &rarr;
               </Link>
@@ -585,7 +605,7 @@ export default async function AccountPage() {
             {/* Profile Card Header */}
             <div className="flex flex-col justify-between gap-4 border-b border-gray-100 pb-5 sm:flex-row sm:items-start">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-green-800">
+                <p className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
                   MSME Company Profile
                 </p>
                 <h2 className="mt-1 break-words text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
@@ -621,14 +641,14 @@ export default async function AccountPage() {
                 <span className="block text-xs font-semibold uppercase tracking-wider text-gray-700">
                   Profile Completion
                 </span>
-                <span className="mt-1 block text-2xl font-bold tracking-tight text-green-900">
+                <span className="mt-1 block text-2xl font-bold tracking-tight text-brand-navy">
                   {`${completion.percentage}% Completed`}
                 </span>
               </div>
               <div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-200">
                   <div
-                    className="h-full rounded-full bg-green-800"
+                    className="h-full rounded-full bg-brand-navy"
                     style={{ width: `${completion.percentage}%` }}
                   />
                 </div>
@@ -707,7 +727,7 @@ export default async function AccountPage() {
             <>
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-green-800">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
                     Preliminary Eligibility Overview
                   </p>
                   <h2 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
@@ -716,12 +736,12 @@ export default async function AccountPage() {
                   <p className="mt-1.5 max-w-3xl text-sm text-gray-600">
                     Preliminary matching results for{" "}
                     <span className="font-semibold text-gray-800">{userProfile.legalName}</span>{" "}
-                    across {tenders.length} catalogued tender notices.
+                    across approximately {totalCount} catalogued tender notices.
                   </p>
                 </div>
                 <Link
                   href="/tenders"
-                  className="text-sm font-medium text-green-800 hover:underline"
+                  className="text-sm font-medium text-brand-navy hover:text-brand-accent-text hover:underline"
                 >
                   Open full tender catalogue &rarr;
                 </Link>
@@ -795,7 +815,7 @@ export default async function AccountPage() {
                       </p>
                     </div>
                     <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
-                      {`${groups.criteriaUnavailable.length} ${groups.criteriaUnavailable.length === 1 ? "tender" : "tenders"}`}
+                      {`${groups.criteriaUnavailable.length + omittedGemCount} ${groups.criteriaUnavailable.length + omittedGemCount === 1 ? "tender" : "tenders"}`}
                     </span>
                   </div>
 
@@ -811,6 +831,15 @@ export default async function AccountPage() {
                       ))}
                     </div>
                   )}
+                  {omittedGemCount > 0 ? (
+                    <p className="mt-3 text-sm text-gray-600">
+                      Showing a sample of live GEM tenders. Browse the{" "}
+                      <Link href="/tenders" className="font-medium text-brand-navy hover:text-brand-accent-text hover:underline">
+                        full tender catalogue
+                      </Link>{" "}
+                      to view the remaining records.
+                    </p>
+                  ) : null}
                 </section>
               </div>
             </>
@@ -821,12 +850,12 @@ export default async function AccountPage() {
                   <h2 className="text-base font-semibold text-amber-950">Your Tender Matches</h2>
                   <p className="mt-1 text-sm text-amber-900">
                     Create your MSME company profile to see personalized tender matches across all{" "}
-                    {tenders.length} catalogued tenders.
+                    approximately {totalCount} catalogued tenders.
                   </p>
                 </div>
                 <Link
                   href="/account/profile"
-                  className="inline-flex w-full shrink-0 items-center justify-center rounded-md bg-green-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-green-900 sm:w-auto"
+                  className="inline-flex w-full shrink-0 items-center justify-center rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-navy-hover sm:w-auto"
                 >
                   Create Company Profile &rarr;
                 </Link>

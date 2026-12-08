@@ -4,7 +4,7 @@
  * ============================================================================
  *
  * This test suite validates Server-Side Rendered (SSR) UI integration for:
- *  1. Registering a synthetic user via POST /api/auth/register.
+ *  1. Creating a verified synthetic user and signing in through the login API.
  *  2. Creating a persistent MSME profile via POST /api/profile.
  *  3. Requesting GET /tenders with the session cookie.
  *  4. Verifying /tenders contains tnd-007 and its personalized eligibility badge.
@@ -26,8 +26,8 @@ import connectDB from "../lib/db.js";
 import User from "../models/User.js";
 import MsmeProfile from "../models/MsmeProfile.js";
 import {
-  captureCreatedUserId,
   cleanupCreatedUser,
+  createTestUser,
   createIntegrationRunId,
   startIntegrationTestServer,
 } from "./integration-test-setup.mjs";
@@ -41,13 +41,6 @@ function assert(condition, message, details = "") {
     const errorMsg = `Assertion Failed: ${message}${details ? ` (${details})` : ""}`;
     throw new Error(errorMsg);
   }
-}
-
-function extractSessionCookie(response) {
-  const setCookie = response.headers.get("set-cookie");
-  if (!setCookie) return null;
-  const match = setCookie.match(/tb_session=[^;]+/);
-  return match ? match[0] : null;
 }
 
 /**
@@ -137,29 +130,19 @@ async function runTestSuite() {
     }
 
     // -------------------------------------------------------------------------
-    // STEP 1 & 2: Register Synthetic User & Capture Cookie
+    // STEP 1 & 2: Create Verified Fixture & Capture Cookie
     // -------------------------------------------------------------------------
     totalTests++;
-    console.log("\n--- STEP 1 & 2: Register Synthetic User & Capture Cookie ---");
-    console.log(`Registering user: ${testUserEmail}`);
-    const regRes = await fetch(`${BASE_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "Test UI User",
-        email: testUserEmail,
-        password: defaultPassword,
-      }),
+    console.log("\n--- STEP 1 & 2: Create Verified Fixture & Capture Cookie ---");
+    const userFixture = await createTestUser(User, BASE_URL, {
+      name: "Test UI User",
+      email: testUserEmail,
+      password: defaultPassword,
     });
-
-    const regBody = await regRes.json();
-    assert(regRes.status === 201, "Registration HTTP status must be 201", `got ${regRes.status}`);
-    assert(regBody.ok === true, "Registration response must be { ok: true }");
-
-    createdUserId = await captureCreatedUserId(User, testUserEmail);
-    sessionCookie = extractSessionCookie(regRes);
+    createdUserId = userFixture.userId;
+    sessionCookie = userFixture.sessionCookie;
     assert(Boolean(sessionCookie), "Session cookie (tb_session) must be present in response headers");
-    console.log("  [+] User registered successfully (HTTP 201) and session cookie captured.");
+    console.log("  [+] Verified test fixture signed in and session cookie captured.");
     passedTests++;
 
     // -------------------------------------------------------------------------
