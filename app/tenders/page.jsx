@@ -229,14 +229,7 @@ export default async function TendersPage() {
                       </span>
                       Structured from a CPPP tender notice.
                     </div>
-                  ) : (
-                    <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-100 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-relaxed text-amber-800">
-                      <span className="inline-flex shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider">
-                        Demo Data
-                      </span>
-                      Fictional sample record for academic demonstration in INT257. Not an official government procurement notice.
-                    </div>
-                  )}
+                  ) : null}
                 </div>
 
                 <div className={isCppp ? "min-w-0 lg:mt-0" : ""}>
