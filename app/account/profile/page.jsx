@@ -49,7 +49,6 @@ function emptyProfileState() {
     ongoingWorks: [],
     availableBidCapacity: "",
     biddingCapacityDeclarationReference: "",
-    // Read-only verification metadata stored from server
     profileVerificationStatus: "self_declared",
     financialVerificationStatus: "self_declared",
     biddingCapacityVerificationStatus: "self_declared",
@@ -67,7 +66,6 @@ export default function ProfilePage() {
   const [successMessage, setSuccessMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
-  // 1. Load existing profile on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -172,7 +170,6 @@ export default function ProfilePage() {
     };
   }, [router]);
 
-  // Form field changes
   function handleFieldChange(e) {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -185,9 +182,7 @@ export default function ProfilePage() {
     }
   }
 
-  // --- Subdocument Array Handlers ---
 
-  // 1. Departmental Enlistments
   function addEnlistment() {
     setFormData((prev) => ({
       ...prev,
@@ -221,7 +216,6 @@ export default function ProfilePage() {
     });
   }
 
-  // 2. Financial Records
   function addFinancialRecord() {
     setFormData((prev) => ({
       ...prev,
@@ -253,7 +247,6 @@ export default function ProfilePage() {
     });
   }
 
-  // 3. Completed Works
   function addCompletedWork() {
     setFormData((prev) => ({
       ...prev,
@@ -290,7 +283,6 @@ export default function ProfilePage() {
     });
   }
 
-  // 4. Ongoing Works
   function addOngoingWork() {
     setFormData((prev) => ({
       ...prev,
@@ -323,7 +315,6 @@ export default function ProfilePage() {
     });
   }
 
-  // Client-side validation
   function validateForm() {
     const errors = {};
 
@@ -355,7 +346,6 @@ export default function ProfilePage() {
       errors.contactEmail = "Valid contact email address is required.";
     }
 
-    // Enlistments chronology
     for (let i = 0; i < formData.departmentalEnlistments.length; i++) {
       const item = formData.departmentalEnlistments[i];
       if (item.validityStartDate && item.validityEndDate && item.validityEndDate < item.validityStartDate) {
@@ -363,7 +353,6 @@ export default function ProfilePage() {
       }
     }
 
-    // Financial year pattern
     for (let i = 0; i < formData.financialRecords.length; i++) {
       const item = formData.financialRecords[i];
       if (item.financialYear && !/^\d{4}-\d{4}$/.test(item.financialYear.trim())) {
@@ -371,7 +360,6 @@ export default function ProfilePage() {
       }
     }
 
-    // Completed works chronology
     for (let i = 0; i < formData.completedWorks.length; i++) {
       const item = formData.completedWorks[i];
       if (item.startDate && item.completionDate && item.completionDate < item.startDate) {
@@ -383,7 +371,6 @@ export default function ProfilePage() {
     return Object.keys(errors).length === 0;
   }
 
-  // Form submission
   async function handleSubmit(e) {
     if (e && e.preventDefault) e.preventDefault();
     setErrorMessage("");
@@ -397,7 +384,6 @@ export default function ProfilePage() {
     setSubmitting(true);
 
     try {
-      // Build clean payload stripping privileged verification fields and _id
       const payload = {
         legalName: formData.legalName.trim(),
         tradeName: formData.tradeName.trim(),
@@ -477,7 +463,6 @@ export default function ProfilePage() {
           : "Company profile created and saved successfully!"
       );
 
-      // Scroll to top
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setErrorMessage(err.message || "An error occurred while saving your profile.");
@@ -747,9 +732,7 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* =========================================================================
-            SECTION B: CONTACT AND ADDRESS
-           ========================================================================= */}
+        
         {activeTab === "contact" && (
           <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
             <h2 className="text-lg font-bold text-gray-900">Section B: Contact & Registered Address</h2>
@@ -1402,9 +1385,6 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* =========================================================================
-            SECTION F: ONGOING WORKS & BIDDING COMMITMENTS
-           ========================================================================= */}
         {activeTab === "ongoingWorks" && (
           <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -1526,9 +1506,6 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* =========================================================================
-            SECTION G: BIDDING CAPACITY
-           ========================================================================= */}
         {activeTab === "bidding" && (
           <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
             <div className="flex items-center gap-3">

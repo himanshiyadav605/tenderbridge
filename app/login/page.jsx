@@ -28,8 +28,8 @@ export default async function LoginPage({ searchParams }) {
   const notice = noticeFor(typeof params.error === "string" ? params.error : "");
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-6 py-12">
-      <div className="rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[url('/tenderbridge_login_background.png')] bg-cover bg-center bg-no-repeat px-4 py-8 sm:px-6 sm:py-12">
+      <div className="w-full max-w-md rounded-lg border border-white/60 bg-white/90 p-8 shadow-xl backdrop-blur-sm">
         <div className="text-center">
           <p className="text-xs font-semibold uppercase tracking-wider text-green-800">
             Account Access
