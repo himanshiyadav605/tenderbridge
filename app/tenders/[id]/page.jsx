@@ -167,16 +167,7 @@ export default async function TenderDetailPage({ params }) {
             This record is structured from a CPPP tender notice. The original notice remains the authoritative source.
           </span>
         </div>
-      ) : (
-        <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs leading-relaxed text-amber-900 sm:p-4">
-          <span className="mr-2 inline-flex rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-            Demo Record
-          </span>
-          <span>
-            This is fictional demonstration data for INT257: Modern Web Application Development. It does not represent an official government procurement notice.
-          </span>
-        </div>
-      )}
+      ) : null}
 
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
