@@ -605,6 +605,7 @@ describe("GeM catalogue data availability", () => {
 
   it("distinguishes tender mapping failures from MongoDB failures", async () => {
     const malformedRecord = {
+      source: "GEM",
       officialTenderId: "GEM/MAPPING-FAILURE",
       title: "Malformed mapping test record",
     };

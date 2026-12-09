@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { getCatalogueTenderPage } from "../../lib/tender-data";
-import { evaluateTenderMatch, evaluateTenderRelevance } from "../../lib/tender-matching";
+import { evaluateTenderProfileAssessment } from "../../lib/tender-matching";
 import { getCurrentUser } from "../../lib/current-user";
 import connectDB from "../../lib/db";
 import MsmeProfile from "../../models/MsmeProfile";
 import { adaptProfileForMatching } from "../../lib/profile-to-matching";
+import {
+  formatTenderInformationValue,
+  getTenderFieldInfo,
+  getTenderLifecycle,
+} from "../../lib/tender-information";
 
 const MONTHS = [
   "Jan",
@@ -21,14 +26,6 @@ const MONTHS = [
   "Dec",
 ];
 
-const RECOGNIZED_CRITERIA_KEYS = new Set([
-  "departmentalEnlistment",
-  "similarTermContractWorks",
-  "minAnnualTurnover",
-  "maxLossYears",
-  "availableBidCapacity",
-]);
-
 function formatDateParts(year, month, day) {
   const monthIndex = Number(month) - 1;
   const monthName = MONTHS[monthIndex];
@@ -37,38 +34,252 @@ function formatDateParts(year, month, day) {
 }
 
 function formatTenderDate(value) {
-  if (typeof value !== "string") return value;
+  if (!value) return null;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    return `${formatDateParts(
+      value.getUTCFullYear(),
+      value.getUTCMonth() + 1,
+      value.getUTCDate()
+    )} ${String(value.getUTCHours()).padStart(2, "0")}:${String(
+      value.getUTCMinutes()
+    ).padStart(2, "0")} UTC`;
+  }
+  if (typeof value !== "string") return String(value);
   const trimmed = value.trim();
+  if (!trimmed) return null;
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
   if (dateOnly) {
-    return formatDateParts(dateOnly[1], dateOnly[2], dateOnly[3]) ?? value;
+    return formatDateParts(dateOnly[1], dateOnly[2], dateOnly[3]) ?? trimmed;
   }
-  const dateTime = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(
-    trimmed
-  );
-  if (dateTime) {
-    const dateLabel = formatDateParts(dateTime[1], dateTime[2], dateTime[3]);
-    if (!dateLabel) return value;
-    return `${dateLabel}, ${dateTime[4]}:${dateTime[5]}`;
+  const naiveDateTime =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(
+      trimmed
+    );
+  if (naiveDateTime) {
+    const dateLabel = formatDateParts(
+      naiveDateTime[1],
+      naiveDateTime[2],
+      naiveDateTime[3]
+    );
+    if (!dateLabel) return trimmed;
+    return `${dateLabel}, ${naiveDateTime[4]}:${naiveDateTime[5]}`;
   }
-  return value;
+  const zonedDateTime = new Date(trimmed);
+  if (!Number.isNaN(zonedDateTime.getTime())) {
+    const parts = new Intl.DateTimeFormat("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Kolkata",
+    }).formatToParts(zonedDateTime);
+    const byType = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    if (byType.day && byType.month && byType.year && byType.hour && byType.minute) {
+      return `${byType.day} ${byType.month} ${byType.year}, ${byType.hour}:${byType.minute} IST`;
+    }
+  }
+  return trimmed;
 }
 
 function formatTenderValue(value) {
   if (typeof value === "number" && Number.isFinite(value)) {
     return `₹${value.toLocaleString("en-IN")}`;
   }
-  return value;
+  return formatTenderInformationValue(value);
 }
 
-function statusClassName(label) {
-  if (label === "Pass" || label === "Eligible") {
+function getSourceLabel(source) {
+  if (source === "GEM") return "GeM";
+  if (typeof source === "string" && source.trim()) return source.trim();
+  return "Demo";
+}
+
+function lifecycleClassName(lifecycle) {
+  if (lifecycle === "Expired") {
+    return "border-gray-200 bg-gray-100 text-gray-600";
+  }
+  if (lifecycle === "Upcoming") {
+    return "border-sky-200 bg-sky-50 text-sky-800";
+  }
+  if (lifecycle === "Open") {
     return "border-emerald-200 bg-emerald-50 text-emerald-800";
   }
-  if (label === "Not Eligible" || label === "fail") {
+  return "border-gray-200 bg-gray-50 text-gray-600";
+}
+
+function matchBadgeClassName(label) {
+  if (label === "Profile Match – High") {
+    return "border-emerald-200 bg-emerald-50 text-emerald-800";
+  }
+  if (label === "Profile Match – Partial") {
+    return "border-sky-200 bg-sky-50 text-sky-800";
+  }
+  if (label === "Profile Match – Low") {
+    return "border-amber-200 bg-amber-50 text-amber-900";
+  }
+  if (label === "Not Matched") {
     return "border-red-200 bg-red-50 text-red-800";
   }
-  return "border-amber-200 bg-amber-50 text-amber-900";
+  return "border-gray-200 bg-gray-100 text-gray-700";
+}
+
+function TenderCard({
+  tender,
+  isSignedIn,
+  hasProfile,
+  assessment,
+}) {
+  const sourceLabel = getSourceLabel(tender.source);
+  const lifecycle = getTenderLifecycle(tender);
+  const issuingOrg = tender.department || tender.ministryOrState || "Not available";
+  const tenderIdValue =
+    tender.officialTenderId || tender.tenderId || tender.referenceNo || tender.id;
+
+  const estimatedValueText =
+    tender.estimatedValue !== null &&
+    tender.estimatedValue !== undefined &&
+    tender.estimatedValue !== ""
+      ? formatTenderValue(tender.estimatedValue)
+      : "Not available";
+
+  const quantityParts = [
+    typeof tender.quantity === "number"
+      ? tender.quantity.toLocaleString("en-IN")
+      : tender.quantity,
+    tender.quantityUnit,
+  ].filter((part) => part !== null && part !== undefined && part !== "");
+  const quantityText = quantityParts.length ? quantityParts.join(" ") : "Not available";
+
+  const deadlineText = tender.submissionDeadline
+    ? formatTenderDate(tender.submissionDeadline) || "Not available"
+    : "Not available";
+
+  const locationText = tender.location || "Not available";
+
+  const emdText =
+    tender.emd !== null && tender.emd !== undefined && tender.emd !== ""
+      ? formatTenderValue(tender.emd)
+      : "Not available";
+
+  const categoryText = tender.category || "Not available";
+
+  const requirements = Array.isArray(tender.eligibilityRequirements)
+    ? tender.eligibilityRequirements
+    : [];
+  const extractionInfo = getTenderFieldInfo(
+    tender,
+    "eligibilityRequirements",
+    requirements
+  );
+  const extractionText =
+    requirements.length > 0 ||
+    extractionInfo.status === "Document Inaccessible" ||
+    extractionInfo.status === "Extraction Failed"
+      ? extractionInfo.status
+      : "Not available";
+
+  const metadataFields = [
+    ["Source / Tender ID", tenderIdValue ? `${sourceLabel} · ${tenderIdValue}` : "Not available"],
+    ["Estimated Value", estimatedValueText],
+    ["Quantity / Unit", quantityText],
+    ["Submission Deadline", deadlineText],
+    ["Location", locationText],
+    ["EMD", emdText],
+    ["Category", categoryText],
+    ["Eligibility Extraction", extractionText],
+  ];
+
+  return (
+    <article className="flex h-full min-w-0 flex-col justify-between rounded-lg border border-gray-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-md">
+      <div className="flex min-w-0 flex-1 flex-col break-words">
+        {/* Card Header: Source badge + Tender status */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center rounded-full border border-brand-border bg-brand-background px-2.5 py-0.5 text-xs font-semibold text-brand-navy">
+            {sourceLabel}
+          </span>
+          <span
+            className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${lifecycleClassName(
+              lifecycle
+            )}`}
+          >
+            {lifecycle}
+          </span>
+        </div>
+
+        {/* Full-width Tender Title */}
+        <h2
+          className="mt-3 min-h-[4.125rem] text-base font-bold leading-snug text-gray-900"
+          title={tender.title}
+        >
+          <Link
+            href={`/tenders/${tender.id}`}
+            prefetch={false}
+            className="line-clamp-3 hover:text-brand-accent-text hover:underline"
+          >
+            {tender.title}
+          </Link>
+        </h2>
+
+        {/* Issuing Organisation / Department */}
+        <p
+          className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm font-medium text-gray-600"
+          title={issuingOrg}
+        >
+          {issuingOrg}
+        </p>
+
+        {/* Identical 2-column Metadata Grid (8 fixed fields) */}
+        <dl className="mt-4 grid grid-cols-2 gap-2 text-xs text-gray-800">
+          {metadataFields.map(([label, value]) => (
+            <div key={label} className="min-w-0 rounded bg-gray-50 p-2">
+              <dt className="text-[11px] text-gray-500">{label}</dt>
+              <dd className="font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Compact Profile Match Indicator */}
+        <div className="mt-4 flex items-center justify-between gap-2 rounded border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+          <span className="font-medium text-gray-700">Profile Match:</span>
+          {hasProfile && assessment ? (
+            <span
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 font-semibold ${matchBadgeClassName(
+                assessment.cardLabel
+              )}`}
+            >
+              {assessment.cardLabel}
+            </span>
+          ) : isSignedIn ? (
+            <Link
+              href="/account/profile"
+              prefetch={false}
+              className="shrink-0 rounded-full border border-gray-200 bg-white px-2.5 py-0.5 font-semibold text-brand-navy hover:underline"
+            >
+              Profile Setup Required
+            </Link>
+          ) : (
+            <span className="shrink-0 rounded-full border border-gray-200 bg-white px-2.5 py-0.5 font-semibold text-gray-600">
+              Sign in to Match
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Consistent Bottom Details Action */}
+      <div className="mt-4 border-t border-gray-100 pt-3">
+        <Link
+          href={`/tenders/${tender.id}`}
+          prefetch={false}
+          className="block w-full rounded-md bg-brand-navy py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-brand-navy-hover"
+        >
+          View Details &rarr;
+        </Link>
+      </div>
+    </article>
+  );
 }
 
 function parsePageNumber(value) {
@@ -86,30 +297,35 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
+async function loadAuthenticatedProfile() {
+  const auth = await getCurrentUser();
+  const isSignedIn = Boolean(auth && auth.user);
+  if (!isSignedIn) {
+    return { isSignedIn: false, userProfile: null };
+  }
+
+  let userProfile = null;
+  try {
+    await connectDB();
+    userProfile = await MsmeProfile.findOne({ userId: auth.user.id }).lean();
+  } catch (err) {
+    console.error(
+      "Failed to load user profile on tenders catalogue:",
+      err instanceof Error ? err.name : "UnknownError"
+    );
+  }
+
+  return { isSignedIn: true, userProfile };
+}
+
 export default async function TendersPage({ searchParams }) {
   const pageParams = await searchParams;
   const requestedPage = parsePageNumber(pageParams?.page);
-  const [cataloguePage, auth] = await Promise.all([
+  const [cataloguePage, { isSignedIn, userProfile }] = await Promise.all([
     getCatalogueTenderPage(requestedPage),
-    getCurrentUser(),
+    loadAuthenticatedProfile(),
   ]);
   const tenders = cataloguePage.tenders;
-
-  // Load authenticated user and profile
-  const isSignedIn = Boolean(auth && auth.user);
-
-  let userProfile = null;
-  if (isSignedIn) {
-    try {
-      await connectDB();
-      userProfile = await MsmeProfile.findOne({ userId: auth.user.id }).lean();
-    } catch (err) {
-      console.error(
-        "Failed to load user profile on tenders catalogue:",
-        err instanceof Error ? err.name : "UnknownError"
-      );
-    }
-  }
 
   const adaptedProfile = userProfile ? adaptProfileForMatching(userProfile) : null;
 
@@ -207,240 +423,18 @@ export default async function TendersPage({ searchParams }) {
           </p>
         ) : null}
         {tenders.map((tender) => {
-          const isCppp = tender.source === "CPPP";
-          const isGem = tender.source === "GEM";
-          const requirements = Array.isArray(tender.eligibilityRequirements)
-            ? tender.eligibilityRequirements
-            : [];
-          const hasRecognizedCriteria = requirements.some(
-            (req) => req && RECOGNIZED_CRITERIA_KEYS.has(req.criteriaKey)
-          );
-
-          // Calculate match for authenticated user with profile
-          let matchResult = null;
-          const relevanceResult = adaptedProfile
-            ? evaluateTenderRelevance(tender, adaptedProfile)
+          const assessment = adaptedProfile
+            ? evaluateTenderProfileAssessment(tender, adaptedProfile)
             : null;
-          if (adaptedProfile && hasRecognizedCriteria) {
-            matchResult = evaluateTenderMatch(tender, adaptedProfile);
-          }
 
           return (
-            <article
+            <TenderCard
               key={tender.id}
-              className={`flex h-full min-w-0 flex-col justify-between rounded-lg border bg-white p-5 shadow-xs transition-shadow hover:shadow-md ${
-                isCppp
-                  ? "border-sky-200 lg:col-span-3"
-                  : "border-gray-200"
-              }`}
-            >
-              <div
-                className={
-                  isCppp
-                    ? "flex-1 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-6"
-                    : "flex-1"
-                }
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-block max-w-full rounded-full border border-brand-border bg-brand-background px-3 py-1 text-xs font-medium text-brand-navy">
-                      {tender.category || (isGem ? "Live GeM Bid" : "Uncategorised")}
-                    </span>
-                    <span className="shrink-0 font-mono text-xs uppercase text-gray-400">
-                      {tender.id}
-                    </span>
-                  </div>
-
-                  <h2 className="mt-4 min-w-0 break-words text-lg font-bold leading-snug text-gray-900">
-                    <Link
-                      href={`/tenders/${tender.id}`}
-                      prefetch={false}
-                      className="break-words hover:text-brand-accent-text hover:underline"
-                    >
-                      {tender.title}
-                    </Link>
-                  </h2>
-
-                  <p className="mt-2 break-words text-sm font-medium text-gray-600">
-                    {tender.department || (isGem ? "Department unavailable" : "Department unavailable")}
-                  </p>
-
-                  {isGem ? (
-                    <div className="mt-3 rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-950">
-                      <span className="mr-2 rounded bg-violet-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-                        Live GeM
-                      </span>
-                      GeM bid discovery record. Eligibility criteria unavailable.
-                    </div>
-                  ) : isCppp ? (
-                    <div className="mt-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950">
-                      <span className="mr-2 rounded bg-sky-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-                        CPPP
-                      </span>
-                      Structured from a CPPP tender notice.
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className={isCppp ? "min-w-0 lg:mt-0" : ""}>
-                  {relevanceResult ? (
-                    <div className="mt-4 rounded-md border border-blue-100 bg-blue-50/60 p-3 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-gray-700">Industry Relevance:</span>
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 font-semibold ${
-                            relevanceResult.classification === "Relevant"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                              : relevanceResult.classification === "Insufficient Information"
-                                ? "border-gray-200 bg-white text-gray-600"
-                                : "border-amber-200 bg-amber-50 text-amber-900"
-                          }`}
-                        >
-                          {relevanceResult.classification}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 break-words text-[11px] text-gray-600">
-                        {relevanceResult.explanation}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {/* Personalized Eligibility Badge on Card */}
-                  {adaptedProfile ? (
-                    hasRecognizedCriteria && matchResult ? (
-                      (() => {
-                        const mandatoryResults = Array.isArray(matchResult.criteriaResults)
-                          ? matchResult.criteriaResults.filter((c) => c && c.isMandatory)
-                          : [];
-                        let passCount = 0;
-                        let failCount = 0;
-                        let nvCount = 0;
-                        for (const c of mandatoryResults) {
-                          if (c.status === "pass") passCount++;
-                          else if (c.status === "fail") failCount++;
-                          else if (c.status === "needs_verification") nvCount++;
-                        }
-                        const parts = [];
-                        if (passCount > 0) parts.push(`${passCount} passed`);
-                        if (failCount > 0) parts.push(`${failCount} failed`);
-                        if (nvCount > 0) parts.push(`${nvCount} need verification`);
-                        const summaryText =
-                          parts.length > 0
-                            ? parts.join(" · ")
-                            : "No mandatory criteria evaluated";
-
-                        return (
-                          <div className="mt-4 rounded-md border border-gray-100 bg-gray-50/80 p-3 text-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-gray-700">
-                                Your Profile Match:
-                              </span>
-                              <span
-                                className={`shrink-0 rounded-full border px-2.5 py-0.5 font-semibold ${statusClassName(matchResult.overallStatus)}`}
-                              >
-                                {matchResult.overallStatus}
-                              </span>
-                            </div>
-                            <p className="mt-1.5 text-[11px] text-gray-600">{summaryText}</p>
-                            <div className="mt-2 border-t border-gray-200/60 pt-2 text-right">
-                              <Link
-                                href={`/tenders/${tender.id}#personalized-match`}
-                                prefetch={false}
-                                className="font-medium text-brand-navy hover:text-brand-accent-text-hover hover:underline"
-                              >
-                                View match details &rarr;
-                              </Link>
-                            </div>
-                          </div>
-                        );
-                      })()
-                    ) : (
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-gray-100 bg-gray-50/50 px-3 py-2 text-xs">
-                        <span className="text-gray-500">Qualification Eligibility:</span>
-                        <span className="rounded-full border border-gray-200 bg-white px-2 py-0.5 font-medium text-gray-600">
-                          Qualification criteria unavailable
-                        </span>
-                      </div>
-                    )
-                  ) : isSignedIn ? (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-amber-200 bg-amber-50/60 px-3 py-2 text-xs">
-                      <span className="text-gray-700">Your Profile Match:</span>
-                      <Link
-                        href="/account/profile"
-                        className="font-medium text-brand-navy hover:text-brand-accent-text hover:underline"
-                      >
-                        Set up your company profile &rarr;
-                      </Link>
-                    </div>
-                  ) : null}
-
-                  <div className="mt-4 min-w-0 space-y-2 border-t border-gray-100 pt-3 text-sm text-gray-600">
-                    {isGem ? (
-                      <>
-                        <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                          <span className="text-xs text-gray-500">GeM Bid ID</span>
-                          <span className="min-w-0 break-words text-right font-mono font-medium text-gray-800">
-                            {tender.officialTenderId}
-                          </span>
-                        </div>
-                        {tender.publishedAt ? (
-                          <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                            <span className="text-xs text-gray-500">Published</span>
-                            <span className="min-w-0 break-words text-right font-medium text-gray-800">
-                              {formatTenderDate(tender.publishedAt)}
-                            </span>
-                          </div>
-                        ) : null}
-                        {tender.lastFetchedAt ? (
-                          <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                            <span className="text-xs text-gray-500">Last Synced</span>
-                            <span className="min-w-0 break-words text-right font-medium text-gray-800">
-                              {formatTenderDate(tender.lastFetchedAt)}
-                            </span>
-                          </div>
-                        ) : null}
-                      </>
-                    ) : null}
-                    {!isGem && tender.location ? (
-                      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <span className="text-xs text-gray-500">Location</span>
-                        <span className="min-w-0 break-words text-right font-medium text-gray-800">
-                          {tender.location}
-                        </span>
-                      </div>
-                    ) : null}
-                    {!isGem && tender.estimatedValue != null ? (
-                      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <span className="text-xs text-gray-500">Estimated Value</span>
-                        <span className="min-w-0 break-words text-right font-semibold text-brand-navy">
-                          {formatTenderValue(tender.estimatedValue)}
-                        </span>
-                      </div>
-                    ) : null}
-                    {tender.submissionDeadline ? (
-                      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <span className="text-xs text-gray-500">Deadline</span>
-                        <span className="min-w-0 break-words text-right font-medium text-gray-800">
-                          {formatTenderDate(tender.submissionDeadline)}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-
-              <div className={`mt-5 border-t border-gray-100 pt-3 ${isCppp ? "lg:flex lg:justify-end" : ""}`}>
-                <Link
-                  href={`/tenders/${tender.id}`}
-                  prefetch={false}
-                  className={`block w-full rounded-md bg-brand-navy py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-brand-navy-hover ${
-                    isCppp ? "lg:w-56" : ""
-                  }`}
-                >
-                  View Details &rarr;
-                </Link>
-              </div>
-            </article>
+              tender={tender}
+              isSignedIn={isSignedIn}
+              hasProfile={Boolean(adaptedProfile)}
+              assessment={assessment}
+            />
           );
         })}
       </div>

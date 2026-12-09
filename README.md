@@ -100,6 +100,23 @@ Do not run the cron route against a production database during local testing. Th
 
 Every result is preliminary and advisory. An `Eligible` result does not establish official eligibility, guarantee acceptance, or guarantee a contract award. Confirm requirements against the original procurement notice and the procuring authority.
 
+### Original document extraction worker
+
+Document extraction runs in a separate, persistent Node.js worker, not inside a Vercel request or cron function. It uses PDF.js for PDF text, local Tesseract.js OCR for image-only pages, and SheetJS for XLS/XLSX BOQs. The English OCR trained data is installed locally through `@tesseract.js-data/eng`; OCR does not send document contents to a hosted AI/OCR API.
+
+The worker claims MongoDB records with a lease, stores field values together with evidence, original document URL, page or spreadsheet row, confidence, extraction time, and review status, then retries transient failures with backoff. It checks completed documents every six hours and only repeats extraction when the downloaded document content changes. PDF and spreadsheet downloads are limited to 50 MB and 30 seconds; URL hosts must resolve publicly and use HTTPS. The default allowlist covers `gov.in`, `nic.in`, and `gem.gov.in`; add additional official source domains with `TENDER_DOCUMENT_ALLOWED_HOSTS` (comma-separated host roots).
+
+Run the worker with the same `MONGODB_URI` as the web application:
+
+```bash
+npm run worker:extract
+npm run worker:extract -- --once
+npm run worker:extract -- --retry-failed
+npm run worker:extract -- --reprocess GEM:GEM/2026/B/1234567
+```
+
+The worker is intended for a separately deployed Node service (for example, Railway); do not attach it to the Vercel tender-ingestion function, whose execution limit is unsuitable for OCR. Hosting cost depends on worker uptime, CPU/RAM, and document egress; local OCR avoids per-page vendor charges but can still consume metered compute. Extracted values are marked `Requires Review`, never `Verified`, and remain advisory. Original links stay on the tender record; extraction does not replace source documents.
+
 ## Local setup
 
 You need Node.js and npm, plus a MongoDB database that the application can reach.

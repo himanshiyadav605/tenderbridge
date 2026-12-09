@@ -4,11 +4,6 @@ import { isDuplicateKeyError, jsonResult, readJsonBody } from "../../../lib/http
 import { validateProfileInput } from "../../../lib/profile-input.js";
 import MsmeProfile from "../../../models/MsmeProfile.js";
 
-/**
- * GET /api/profile
- * Returns the authenticated user's persistent MSME company profile.
- * If no profile exists yet, returns { profile: null } with status 200.
- */
 export async function GET() {
   const auth = await getCurrentUser();
 
@@ -42,8 +37,6 @@ export async function GET() {
 
 /**
  * POST /api/profile
- * Creates a persistent MSME company profile linked strictly to the authenticated user's ID.
- * Rejects mass assignment, duplicate profiles, and unauthorized verification elevation.
  */
 export async function POST(request) {
   const auth = await getCurrentUser();
@@ -76,7 +69,6 @@ export async function POST(request) {
   try {
     await connectDB();
 
-    // Check for existing profile linked to this user
     const existing = await MsmeProfile.findOne({ userId: auth.user.id }).select("_id");
     if (existing) {
       return jsonResult(
@@ -85,7 +77,6 @@ export async function POST(request) {
       );
     }
 
-    // Force strict ownership binding to authenticated user
     const profilePayload = Object.assign({}, validation.data, {
       userId: auth.user.id,
       profileVerificationStatus: "self_declared",
@@ -113,8 +104,6 @@ export async function POST(request) {
 
 /**
  * PUT /api/profile
- * Updates the authenticated user's existing MSME company profile.
- * Scoped strictly to the authenticated user's profile; prevents elevation of verification fields.
  */
 export async function PUT(request) {
   const auth = await getCurrentUser();
@@ -155,9 +144,7 @@ export async function PUT(request) {
       );
     }
 
-    // Apply only whitelisted, sanitized fields
     for (const [key, value] of Object.entries(validation.data)) {
-      // Ensure immutable identity binding
       if (
         key === "userId" ||
         key === "_id" ||
@@ -244,7 +231,6 @@ export async function PUT(request) {
       });
     }
 
-    // Preserve top-level verification statuses established by trusted workflows
     profile.profileVerificationStatus = profile.profileVerificationStatus || "self_declared";
     profile.financialVerificationStatus = profile.financialVerificationStatus || "self_declared";
     profile.biddingCapacityVerificationStatus =

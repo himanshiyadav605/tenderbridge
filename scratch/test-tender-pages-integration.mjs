@@ -44,29 +44,25 @@ function assert(condition, message, details = "") {
 }
 
 /**
- * Helper: Extract the personalized eligibility status for tnd-007 from /tenders HTML.
- * The card contains `href="/tenders/tnd-007"` and `Your Eligibility:`.
+ * Helper: Extract the compact Profile Match pill labels rendered on /tenders HTML cards.
  */
-function extractListingTnd007Status(html) {
-  // Find article or section for tnd-007
-  const tndIndex = html.indexOf('/tenders/tnd-007');
-  if (tndIndex === -1) return null;
-
-  // Search within the vicinity of the tnd-007 card (next 2500 characters)
-  const cardSnippet = html.slice(tndIndex, tndIndex + 2500);
-  const eligibilityMatch = cardSnippet.match(/Your (?:Profile Match|Eligibility):<\/span>\s*<span[^>]*>\s*([^<]+)\s*<\/span>/i);
-  return eligibilityMatch ? eligibilityMatch[1].trim() : null;
+function extractListingProfileMatchBadges(html) {
+  const cleanHtml = html.replace(/<!--[\s\S]*?-->/g, "");
+  return [...cleanHtml.matchAll(/Profile Match:<\/span>\s*<span[^>]*>\s*([^<]+)\s*<\/span>/gi)].map(
+    (match) => match[1].trim()
+  );
 }
 
 /**
  * Helper: Extract the personalized match overall status from /tenders/tnd-007 detail HTML.
  */
 function extractDetailMatchStatus(html) {
-  const matchSectionIndex = html.indexOf("Personalized Tender Match");
+  const cleanHtml = html.replace(/<!--[\s\S]*?-->/g, "");
+  const matchSectionIndex = cleanHtml.indexOf("Personalized Tender Match");
   if (matchSectionIndex === -1) return null;
 
-  // Search within the Personalized Tender Match block (next 1200 characters)
-  const sectionSnippet = html.slice(matchSectionIndex, matchSectionIndex + 1200);
+  // Search within the Personalized Tender Match block (next 1500 characters)
+  const sectionSnippet = cleanHtml.slice(matchSectionIndex, matchSectionIndex + 1500);
   const statusMatch = sectionSnippet.match(/<span class="inline-block rounded-full border[^"]*"[^>]*>\s*([^<]+)\s*<\/span>/i);
   return statusMatch ? statusMatch[1].trim() : null;
 }
@@ -106,7 +102,7 @@ async function runTestSuite() {
   console.log(`- Synthetic Account Email: ${testUserEmail}`);
   console.log(`- Company Legal Name     : ${companyLegalName}`);
   console.log(`- Target Tender ID       : tnd-007`);
-  console.log("- Expected Eligibility   : Needs Verification (both on catalogue and detail page)");
+  console.log("- Expected Matching      : Compact card indicator on /tenders & 5-dimension Partial Profile Match on /tenders/tnd-007");
 
   console.log("\n[Planned Cleanup Behavior]");
   console.log(`- Uses the User ID captured for this run and its generated email: ${testUserEmail}`);
@@ -194,28 +190,33 @@ async function runTestSuite() {
     );
     console.log(`  [+] Top banner confirms matching active for: "${companyLegalName}".`);
 
-    // 2. Verify tnd-007 tender link and deep link exist
+    // 2. Verify compact card indicators only (no 5-dimension detailed breakdown on Browse Tenders)
+    const allowedIndicators = new Set([
+      "Profile Match – High",
+      "Profile Match – Partial",
+      "Profile Match – Low",
+      "Match Incomplete",
+      "Not Matched",
+    ]);
+    const listingBadges = extractListingProfileMatchBadges(listingHtml);
+    assert(listingBadges.length > 0, "Listing cards must render compact Profile Match indicators");
+    for (const badge of listingBadges) {
+      assert(
+        allowedIndicators.has(badge),
+        `Unexpected card indicator label on /tenders: '${badge}'`
+      );
+    }
     assert(
-      listingHtml.includes("/tenders/tnd-007"),
-      "Listing page must contain link to /tenders/tnd-007"
+      !listingHtml.includes("C. Technical Capability") &&
+        !listingHtml.includes("D. Location Suitability") &&
+        !listingHtml.includes("E. Financial Suitability"),
+      "Browse Tenders page must not display detailed technical, location, or financial breakdown"
     );
     assert(
-      listingHtml.includes("/tenders/tnd-007#personalized-match"),
-      "Listing card must contain deep link to #personalized-match"
+      listingHtml.includes("View Details"),
+      "Listing cards must preserve 'View Details' action link"
     );
-    assert(
-      listingHtml.includes("View match details"),
-      "Listing card must display 'View match details' link label"
-    );
-
-    // 3. Extract and verify personalized eligibility status for tnd-007
-    const listingStatus = extractListingTnd007Status(listingHtml);
-    assert(Boolean(listingStatus), "Could not extract eligibility status for tnd-007 card from listing HTML");
-    console.log(`  [+] Extracted Listing Status for tnd-007: "${listingStatus}"`);
-    assert(
-      listingStatus === "Needs Verification",
-      `Listing card eligibility status must be 'Needs Verification', got '${listingStatus}'`
-    );
+    console.log(`  [+] Extracted ${listingBadges.length} compact card indicators (${listingBadges.join(", ")}).`);
     passedTests++;
 
     // -------------------------------------------------------------------------
@@ -231,7 +232,7 @@ async function runTestSuite() {
     assert(detailRes.status === 200, "GET /tenders/tnd-007 HTTP status must be 200", `got ${detailRes.status}`);
     const detailHtml = await detailRes.text();
 
-    // 1. Verify Personalized Tender Match section and anchor exist
+    // 1. Verify Personalized Tender Match section, anchor, and all 5 dimensions exist
     assert(
       detailHtml.includes("Personalized Tender Match"),
       "Detail page must render 'Personalized Tender Match' section"
@@ -248,6 +249,18 @@ async function runTestSuite() {
       detailHtml.includes("Mandatory"),
       "Detail page criteria breakdown must label mandatory criteria"
     );
+    for (const dimensionHeading of [
+      "A. Industry Relevance",
+      "B. Eligibility Compliance",
+      "C. Technical Capability",
+      "D. Location Suitability",
+      "E. Financial Suitability",
+    ]) {
+      assert(
+        detailHtml.includes(dimensionHeading),
+        `Detail page must include '${dimensionHeading}' inside #personalized-match`
+      );
+    }
 
     // 2. Verify company legalName is identified in the detail section
     assert(
@@ -261,28 +274,28 @@ async function runTestSuite() {
     assert(Boolean(detailStatus), "Could not extract match status badge from detail page HTML");
     console.log(`  [+] Extracted Detail Match Status: "${detailStatus}"`);
     assert(
-      detailStatus === "Needs Verification",
-      `Detail page match status must be 'Needs Verification', got '${detailStatus}'`
+      detailStatus === "Partial Profile Match",
+      `Detail page match status must be 'Partial Profile Match', got '${detailStatus}'`
+    );
+    assert(
+      detailHtml.includes("Information unavailable") &&
+        detailHtml.includes("Technical matching unavailable") &&
+        detailHtml.includes("Potential location compatibility"),
+      "Detail page must preserve missing-information, unavailable technical spec, and location compatibility states"
     );
     passedTests++;
 
     // -------------------------------------------------------------------------
-    // STEP 8 & 9: Confirm Both Pages Match (Company Identity & Needs Verification)
+    // STEP 8 & 9: Confirm Consistency & Manual Verification Safeguards
     // -------------------------------------------------------------------------
     totalTests++;
-    console.log("\n--- STEP 8 & 9: Confirm Listing & Detail Consistency ---");
-    console.log(`  - Listing Page Status : "${listingStatus}"`);
-    console.log(`  - Detail Page Status  : "${detailStatus}"`);
+    console.log("\n--- STEP 8 & 9: Confirm Assessment Consistency & Verification Safeguards ---");
     assert(
-      listingStatus === detailStatus,
-      "Listing card status and detail page status must be strictly identical",
-      `listing="${listingStatus}", detail="${detailStatus}"`
+      !listingHtml.includes("Profile Match – High") &&
+        detailStatus !== "Strong Profile Match",
+      "Self-declared incomplete profile must never falsely receive Strong Profile Match"
     );
-    assert(
-      listingStatus === "Needs Verification",
-      "Both pages must show 'Needs Verification' for incomplete self-declared profile"
-    );
-    console.log("  [+] Consistency Confirmed: Both pages identify the same company and display 'Needs Verification'.");
+    console.log("  [+] Confirmed compact catalogue indicator and 5-dimension detail page safeguards.");
     passedTests++;
 
     // -------------------------------------------------------------------------

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Next.js backup output
 /.next_backup/
+
+# Local OCR trained data
+eng.traineddata
